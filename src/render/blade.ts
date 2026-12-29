@@ -24,7 +24,7 @@ void main(){ float e=vUv.y; vec3 n1=texture2D(uNoise,vec2(vUv.x*1.3-uTime*.55,e*
 const haloVert = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
 const haloFrag = `precision highp float; varying vec2 vUv; uniform vec3 uCol; uniform float uOn,uPow; void main(){ float y=abs(vUv.y*2.-1.); float g=exp(-y*y*7.)*(1.-y*y)*smoothstep(0.,.10,vUv.x)*smoothstep(1.,.86,vUv.x); gl_FragColor=vec4(uCol*g*.42*uPow*uOn,1.); }`;
 const trailVert = `attribute float aAge; attribute float aSide; varying float vA; varying float vS; void main(){ vA=aAge; vS=aSide; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`;
-const trailFrag = `precision highp float; varying float vA; varying float vS; uniform vec3 uCol,uDeep; uniform float uPow; uniform sampler2D uNoise; void main(){ float k=1.-vA; float n=texture2D(uNoise,vec2(vA*1.4,vS*.9)).r; float lead=pow(vS,3.5); float a=k*k*(.10+.55*lead+.25*vS*smoothstep(.35,.75,n)); float tip=smoothstep(.93,1.,vS)*k; vec3 c=mix(uDeep,uCol,k*.6+.4*lead)*a*1.9+vec3(1.)*pow(k,5.)*lead*.9+uCol*tip*.8; gl_FragColor=vec4(c*uPow,1.); }`;
+const trailFrag = `precision highp float; varying float vA; varying float vS; uniform vec3 uCol,uDeep; uniform float uPow; uniform sampler2D uNoise; void main(){ float k=1.-vA; float n=texture2D(uNoise,vec2(vA*1.4,vS*.9)).r; float lead=pow(vS,3.5); float a=k*k*smoothstep(1.,.80,k+.0)*(.02+.60*lead+.22*vS*vS*smoothstep(.35,.75,n))+pow(k,8.)*.25*vS*vS; float tip=smoothstep(.93,1.,vS)*k; vec3 c=mix(uDeep,uCol,k*.6+.4*lead)*a*1.9+vec3(1.)*pow(k,5.)*lead*.9+uCol*tip*.8; gl_FragColor=vec4(c*uPow,1.); }`;
 
 function strip(p: Profile, len: number, part: 'spine' | 'energy'): THREE.BufferGeometry {
   const n = 40, pos: number[] = [], uv: number[] = [], idx: number[] = [];
@@ -71,7 +71,7 @@ export class Blade {
     e.applyAxisAngle(d, this.roll); const zz = tE.crossVectors(d, tF.copy(e).negate()); mA.makeBasis(d, tF, zz); this.group.quaternion.setFromRotationMatrix(mA); this.group.position.copy(grip); this.group.scale.setScalar(scale);
     // halo quad turns about the blade towards the camera
     tG.copy(camera.position).sub(grip); tG.addScaledVector(d, -tG.dot(d)).normalize(); const y = tH.crossVectors(tG, d); mA.makeBasis(d, y, tG); this.halo.quaternion.setFromRotationMatrix(mA).premultiply(qA.copy(this.group.quaternion).invert());
-    this.base.copy(grip).addScaledVector(d, L * .10); this.tip.copy(tip); this.light.position.copy(grip).addScaledVector(d, L * .5); this.light.position.z += .45; this.light.intensity = 1.0 * this.on * this.power;
+    this.base.copy(grip).addScaledVector(d, L * .10); this.tip.copy(tip); this.light.position.copy(grip).addScaledVector(d, L * .5); this.light.position.z += .75; this.light.intensity = 1.35 * this.on * this.power;
     this.record(now);
   }
   private record(now: number): void {

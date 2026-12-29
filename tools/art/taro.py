@@ -97,6 +97,8 @@ def build():
     pz = kn - .11; pt = b.cut((z > pz) & (z < hip + .20) & (arm < .1)); pt.smooth(4); pt.n = vnormals(pt.v, pt.f); Z = pt.v[:, 2]; blo = .018 + .075 * sm(hip + .05, hip - .20, Z) * sm(pz, pz + .13, Z); nn = pt.n.copy(); inn = np.sign(pt.v[:, 0]) * nn[:, 0] < 0; nn[:, 0] *= np.where(inn, .35, 1.1); nn[:, 2] *= .2
     pt.v = pt.v + nn * blo[:, None]; pt.smooth(6); pt = subdiv(pt, 1); po = pt.to_obj('pt'); Z = pt.v[:, 2]; pin = np.zeros(len(pt.v)); pin[list(border(pt.f))] = 1; pin = np.maximum(pin, sm(hip + .06, hip + .13, Z)); pin = np.maximum(pin, sm(pz + .03, pz + .01, Z))
     pt.v = cloth(po, pin, body_ob, 42, grow=.17, bend=.12, tension=9, gravity=1.4); pt.n = vnormals(pt.v, pt.f); pt.smooth(1); parts['pants'] = pt; bpy.data.objects.remove(po)
+    zk = J['calf_l'][2]; m = sm(zk + .13, zk - .01, pt.v[:, 2])       # the gathered hem rides on the shin, so a lifted knee stays closed
+    for sd in ('l', 'r'): a_, c_ = nm.index('thigh_' + sd), nm.index('calf_' + sd); tot = pt.W[:, a_] + pt.W[:, c_]; c_w = np.maximum(pt.W[:, c_], tot * m); pt.W[:, c_] = c_w; pt.W[:, a_] = tot - c_w
     # shin wraps
     wr = []
     for s in (1, -1):

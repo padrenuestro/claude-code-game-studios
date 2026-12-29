@@ -20,7 +20,7 @@ export type Key = [number, Partial<Pose>];
 export interface Clip { keys: Key[]; loop?: boolean }
 
 const K_IDLE: Pose = { p: [0, .815, .02], pr: [34, 4, 0], c: [30, 9, 2], h: [4, 2], lf: [.44, -.10, 0, 8, 0], rf: [-.46, .13, 0, 58, 8], g: [.32, -.24, .05], b: [4, 56], two: [1], o: [.25, -.30, -.12], od: [0, 60] };
-const T_IDLE: Pose = { p: [-.05, .83, .02], pr: [40, 6, 0], c: [44, 16, 0], h: [6, 0], lf: [.32, -.12, 0, 5, 0], rf: [-.34, .16, 0, 60, 6], g: [.44, -.06, .24], b: [-4, 62], two: [0], o: [.34, -.16, -.16], od: [16, 78] };
+const T_IDLE: Pose = { p: [-.05, .81, .02], pr: [26, 8, 0], c: [16, 20, 0], h: [6, 0], lf: [.32, -.12, 0, 5, 0], rf: [-.34, .16, 0, 60, 6], g: [.44, -.06, .24], b: [-4, 62], two: [0], o: [.34, -.16, -.16], od: [16, 78] };
 export const BASE: Record<FighterId, Pose> = { kael: K_IDLE, taro: T_IDLE };
 
 const STEP_IN = { lf: [.62, -.08, 0, 4, 0], rf: [-.34, .12, 0, 50, 34] };

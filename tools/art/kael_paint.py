@@ -77,9 +77,9 @@ def paint(b, parts, T, mask, pid, keys, ao, S):
     def engrave(q, m): m = np.clip(m, 0, 1); C[q] = mix(C[q], hexc('1c2233'), m * .85); R[q] = lerp(R[q], .6, m); H[q] -= m * .0012
     q = is_('bracers'); metal(q); P = p[q]; t = along2t(P, J); ax_ = np.stack([np.abs(P[:, 0]), P[:, 1], P[:, 2]], 1); a0, a1 = J['lowerarm_l'], J['hand_l']; dd = (a1 - a0) / np.linalg.norm(a1 - a0); e1 = np.cross(dd, [0, 0, 1]); e1 /= np.linalg.norm(e1); e2 = np.cross(dd, e1); an = np.arctan2((ax_ - a0) @ e1, (ax_ - a0) @ e2); engrave(q, sample(met, np.mod(an / (2 * np.pi) + .5, 1), sm(.3, .95, t)) )
     q = is_('shins'); metal(q); U = uv[q]; engrave(q, sample(met, np.mod(U[:, 0] * .5 + .02, 1), U[:, 1]) * (U[:, 1] < .74)); engrave(q, sm(.02, .008, abs(U[:, 1] - .76)))
-    q = is_('clasp'); metal(q, hexc('dfe4f0')); q = is_('boots', 'shoes'); cloth(q, hexc('232430'), .5, .00006); P = p[q]; thread(q, (sm(.004, .001, abs(P[:, 2] - .105)) + sm(.004, .001, abs(P[:, 2] - .095))) * .8); q = is_('soles'); C[q] = hexc('14151b'); R[q] = .7; P = p[q]; thread(q, sm(.004, .002, abs(P[:, 2] - .024)) * .5)
+    q = is_('clasp'); metal(q, hexc('dfe4f0')); q = is_('boots', 'shoes'); cloth(q, hexc('232430'), .5, .00006); P = p[q]; q = is_('soles'); C[q] = hexc('14151b'); R[q] = .7; P = p[q]; thread(q, sm(.004, .002, abs(P[:, 2] - .024)) * .5)
     # hair: root-to-tip gradient with strand streaks
-    q = is_('hair'); U = uv[q]; P = p[q]; st = fbm(np.stack([U[:, 0] * 260, U[:, 1] * 1.5, U[:, 0] * 0], 1), 3); t = U[:, 1]; c = mix(hexc('6f7690'), hexc('eef1fb'), sm(.05, .65, t) * .75 + st * .45 - .10); C[q] = c; R[q] = .42 + .2 * st; H[q] = (st - .5) * .0022
+    q = is_('hair'); U = uv[q]; P = p[q]; st = fbm(np.stack([U[:, 0] * 260, U[:, 1] * 1.5, U[:, 0] * 0], 1), 3); t = U[:, 1]; fine = .5 + .5 * np.sin(U[:, 0] * 620 + st * 9); c = mix(hexc('4d5268'), hexc('c9cede'), np.clip(sm(.0, .8, t) * .62 + st * .75 + (fine - .5) * .38 - .22, 0, 1)); C[q] = c; R[q] = .42 + .2 * st; H[q] = (st - .5) * .0022
     q = is_('cap'); C[q] = hexc('565c72'); R[q] = .8
     # occlusion both darkens and saturates crevices, as in the painted target
     k = np.clip(ao, 0, 1)[..., None]; shade = .28 + .72 * k ** 1.15; C *= np.where(is_('eyes')[..., None], .55 + .45 * k, shade); edge = np.clip(ao - gaussian_filter(np.where(mask > 0, ao, .8), 5), 0, .3)[..., None]; C *= 1 + edge * 1.2

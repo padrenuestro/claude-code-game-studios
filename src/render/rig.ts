@@ -11,7 +11,7 @@ interface Bone { node: THREE.Object3D; parent: number; p0: V3; q0: Q4; p: V3; q:
 interface Chain { bones: number[]; root: number; pts: V3[]; prev: V3[]; old: V3[]; rest: V3[]; /** where the cloth wants to be; coat skirts stand wider than they were modelled */ aim: V3[]; len: number[]; cfg: ChainCfg; next: number }
 interface ChainCfg { stiff: number; tip: number; gravity: number; damp: number; /** share of the air's speed taken up each frame */ wind: number; flutter: number; collide: boolean }
 const CFG: Record<string, ChainCfg> = {
-  sk: { stiff: .11, tip: .040, gravity: 1, damp: .93, wind: .016, flutter: .00035, collide: true }, tail: { stiff: .02, tip: .002, gravity: .8, damp: .95, wind: .046, flutter: .0011, collide: true },
+  sk: { stiff: .11, tip: .034, gravity: .9, damp: .93, wind: .030, flutter: .0006, collide: true }, tail: { stiff: .02, tip: .002, gravity: .8, damp: .95, wind: .046, flutter: .0011, collide: true },
   hair: { stiff: .42, tip: .22, gravity: .35, damp: .86, wind: .03, flutter: .0004, collide: false }, scarf: { stiff: .06, tip: .006, gravity: .62, damp: .97, wind: .060, flutter: .0016, collide: false }, beard: { stiff: .14, tip: .035, gravity: .9, damp: .90, wind: .012, flutter: .0002, collide: false },
 };
 
@@ -63,7 +63,7 @@ export class Rig {
     const groups = new Map<string, number[]>(); this.bones.forEach((b, i) => { const m = /^(sk\d+|tail\d+|hair[A-Z]|scarf\d+|beard)_(\d+)$/.exec(b.node.name); if (m) { const g = groups.get(m[1]!) ?? []; g[+m[2]!] = i; groups.set(m[1]!, g); } });
     for (const [name, bones] of groups) {
       const pts = bones.map(i => this.bones[i]!.p0.clone()), n = pts.length, last = pts[n - 1]!.clone().add(pts[n - 1]!.clone().sub(pts[Math.max(0, n - 2)]!)); if (n === 1) last.y -= .05; pts.push(last);
-      this.chains.push({ bones, root: this.bones[bones[0]!]!.parent, pts, prev: pts.map(p => p.clone()), old: pts.map(p => p.clone()), rest: pts.map(p => p.clone()), aim: pts.map((p, i) => { const q = p.clone(), t = i / n; if (name.startsWith('sk')) { q.x *= 1 + .42 * t; q.z *= 1 + .30 * t; q.y += .05 * t * t; } if (name.startsWith('scarf')) { const lo = name.endsWith('1') ? 1 : 0; q.copy(pts[0]!); q.x -= 1.15 * t; q.y += .16 * Math.sin(Math.min(1, t * 1.6) * Math.PI) - (.10 + .30 * lo) * t * t; q.z += (.34 + .20 * lo) * Math.min(1, t * 2.2); } return q; }), len: pts.slice(1).map((p, i) => p.distanceTo(pts[i]!)), cfg: CFG[name.replace(/[\dA-Z]+$/, '')]!, next: -1 });
+      this.chains.push({ bones, root: this.bones[bones[0]!]!.parent, pts, prev: pts.map(p => p.clone()), old: pts.map(p => p.clone()), rest: pts.map(p => p.clone()), aim: pts.map((p, i) => { const q = p.clone(), t = i / n; if (name.startsWith('sk')) { q.x *= 1 + (q.x < 0 ? .85 : .40) * t; if (q.x < 0) q.y += .10 * t * t; q.z *= 1 + .30 * t; q.y += .05 * t * t; } if (name.startsWith('scarf')) { const lo = name.endsWith('1') ? 1 : 0; q.copy(pts[0]!); q.x -= 1.15 * t; q.y += .16 * Math.sin(Math.min(1, t * 1.6) * Math.PI) - (.10 + .30 * lo) * t * t; q.z += (.34 + .20 * lo) * Math.min(1, t * 2.2); } return q; }), len: pts.slice(1).map((p, i) => p.distanceTo(pts[i]!)), cfg: CFG[name.replace(/[\dA-Z]+$/, '')]!, next: -1 });
     }
     const sk = this.chains.filter(c => c.bones.length && this.bones[c.bones[0]!]!.node.name.startsWith('sk')).sort((a, b) => parseInt(this.bones[a.bones[0]!]!.node.name.slice(2)) - parseInt(this.bones[b.bones[0]!]!.node.name.slice(2)));
     sk.forEach((c, i) => { if (i < sk.length - 1) c.next = this.chains.indexOf(sk[i + 1]!); });

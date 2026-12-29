@@ -1,0 +1,19 @@
+# Where each file in assets/ came from. The game never loads this file.
+- path: assets/models/char_kael.glb, assets/models/char_taro.glb, assets/textures/char_*.webp, assets/textures/ui_portrait_*.webp
+  origin: code
+  tool: "tools/art/kael.py, taro.py, kael_paint.py, taro_paint.py, portraits.mjs (Blender 5.3 as a Python module)"
+  source: {vendor: "MakeHuman community", product: "MakeHuman base mesh, targets and default rig, from the anny package", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-29
+  ships: true
+- path: assets/models/env_terrace.glb, assets/textures/env_*.webp
+  origin: code
+  tool: "tools/art/terrace.py, stage.py, tex.py"
+  date: 2026-12-29
+  ships: true
+- path: node_modules/@fontsource/barlow-condensed, node_modules/@fontsource/protest-revolution
+  origin: licensed
+  source: {vendor: "Fontsource", product: "Barlow Condensed, Protest Revolution", url: "https://fontsource.org"}
+  licence: {id: OFL-1.1}
+  date: 2026-12-29
+  ships: true

@@ -15,7 +15,7 @@ import { setLang, t } from './ui/strings';
 const STEP = 1 / 60;
 
 export class App {
-  readonly view: View; readonly sound = new Sound(); private readonly hud = new Hud(); private readonly controls: Controls; private readonly menus: Menus; private readonly lessons = new Lessons(); private match!: Match; private ai: Ai | null = null; private scene: 'title' | 'fight' | 'result' = 'title'; private paused = false; private acc = 0; private last = 0; private slow = 0; private hero: FighterId = 'kael'; private level: Difficulty = 'normal'; private tally = { hits: 0, combo: 0, parries: 0, damage: 0 }; private slowMs = 0; private fastMs = 0; private readonly rnd: () => number; private endT = -1; private log: GameEvent[] = [];
+  readonly view: View; readonly sound = new Sound(); private readonly hud = new Hud(); readonly controls: Controls; private readonly menus: Menus; private readonly lessons = new Lessons(); match!: Match; ai: Ai | null = null; private scene: 'title' | 'fight' | 'result' = 'title'; private paused = false; private acc = 0; private last = 0; private slow = 0; private hero: FighterId = 'kael'; private level: Difficulty = 'normal'; private tally = { hits: 0, combo: 0, parries: 0, damage: 0 }; private slowMs = 0; private fastMs = 0; private readonly rnd: () => number; private endT = -1; private log: GameEvent[] = [];
 
   constructor(root: HTMLElement, canvas: HTMLCanvasElement, private readonly s: Settings, turned: () => boolean, seed: number) {
     this.view = new View(canvas, s.quality); this.view.reducedMotion = !s.shake; this.rnd = seeded(seed); this.controls = new Controls(turned);
@@ -35,10 +35,10 @@ export class App {
   private toTitle(): void { this.scene = 'title'; this.paused = false; this.setMatch(new Match('kael', 'taro', true)); this.view.setMode('menu'); this.live(false); this.menus.show('title'); this.sound.music('calm'); }
   private setMatch(m: Match): void { this.match = m; this.view.setMatch(m); this.acc = 0; this.slow = 0; this.endT = -1; this.tally = { hits: 0, combo: 0, parries: 0, damage: 0 }; this.hud.setup(m.fighters.map(f => f.id) as [FighterId, FighterId], m.training); }
   private live(on: boolean): void { this.hud.el.classList.toggle('show', on); this.controls.el.classList.toggle('live', on); if (!on) { this.lessons.stop(); this.controls.hint(null); } this.controls.clear(); }
-  private start(h: FighterId, d: Difficulty, training = false): void {
+  start(h: FighterId, d: Difficulty, training = false): void {
     this.hero = h; this.level = d; this.scene = 'fight'; this.paused = false; this.setMatch(new Match(h, h === 'kael' ? 'taro' : 'kael', training)); this.ai = training ? null : new Ai(d, this.rnd); this.menus.show(null); this.live(true); if (training) this.lessons.start(); this.sound.music('fight'); this.sound.tension(0); this.fullscreen();
   }
-  private train(): void { this.start('kael', 'easy', true); }
+  train(): void { this.start('kael', 'easy', true); }
   /** Phones: hide the browser bars and hold the wide view, where the browser allows it. */
   private fullscreen(): void { if (!matchMedia('(pointer: coarse)').matches || document.fullscreenElement || !document.documentElement.requestFullscreen) return; const o = screen.orientation as ScreenOrientation & { lock?: (k: string) => Promise<void> }; document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => o.lock?.('landscape')).catch(() => undefined); }
   private pause(on: boolean): void { if (this.scene !== 'fight' || this.endT >= 0 || on === this.paused) return; this.paused = on; this.controls.clear(); this.controls.el.classList.toggle('live', !on); this.menus.show(on ? 'pause' : null); this.sound.music(on ? 'calm' : 'fight'); }

@@ -49,9 +49,9 @@ export class View {
 
   /** Builds views for a new match. */
   setMatch(m: Match): void {
-    for (const f of this.fighters) this.scene.remove(f.group, f.blade.group, f.blade.trail, f.blade.light); if (this.fx) this.scene.remove(this.fx.group);
+    for (const f of this.fighters) { this.scene.remove(f.group, f.blade.group, f.blade.trail, f.blade.light); free(f.blade.group); free(f.blade.trail); f.material.dispose(); } if (this.fx) { this.scene.remove(this.fx.group); free(this.fx.group); }
     this.fighters = m.fighters.map((f, i) => {
-      const src = this.models.get(f.id)!, model = i === 1 && m.fighters[0].id === f.id ? cloneSkinned(src) : src; const v = new FighterView(f, model, this.maps.get(f.id)!, this.noise); if (i === 1 && m.fighters[0].id === f.id) v.material.color.set(f.id === 'kael' ? 0xffb0a0 : 0xd0b0ff); this.scene.add(v.group, v.blade.group, v.blade.trail, v.blade.light); return v;
+      const src = this.models.get(f.id)!, model = i === 1 && m.fighters[0].id === f.id ? cloneSkinned(src) : src; toRest(model); const v = new FighterView(f, model, this.maps.get(f.id)!, this.noise); if (i === 1 && m.fighters[0].id === f.id) v.material.color.set(f.id === 'kael' ? 0xffb0a0 : 0xd0b0ff); this.scene.add(v.group, v.blade.group, v.blade.trail, v.blade.light); return v;
     });
     const col = m.fighters.map(f => new THREE.Color(ROSTER[f.id].color)) as [THREE.Color, THREE.Color], deep = m.fighters.map(f => new THREE.Color(ROSTER[f.id].color_deep)) as [THREE.Color, THREE.Color]; this.fx = new Fx(this.noise, col, deep); this.scene.add(this.fx.group); this.stage.bindBlades(this.fighters.map(f => f.blade.light));
   }
@@ -70,7 +70,7 @@ export class View {
       switch (e.type) {
         case 'round': this.round = e.n; this.setMode('intro'); for (const f of this.fighters) f.reset(); break;
         case 'fight': this.setMode('fight'); break;
-        case 'hit': { const heavy = e.damage > 70, d = m.fighters[e.who === 0 ? 1 : 0], v = this.fighters[e.who === 0 ? 1 : 0]!; const dir = m.fighters[e.who].facing; this.fx.sparks(e.x, e.y, dir, heavy ? 30 : 16, c!, heavy ? 6.5 : 4.6); this.fx.embers(e.x, e.y, heavy ? 14 : 7, c!, .4); this.fx.ring(e.x, e.y, heavy ? 1.7 : 1.05, c!, true, heavy ? .34 : .24); v.flash(heavy ? .75 : .5); this.addShake(heavy ? .075 : .028); this.hitWho = d.side; this.hitAmp = heavy ? .035 : .02; this.punch = heavy ? 1 : .35; if (e.move === 'ultimate') { this.flash = .85; this.addShake(.16); this.fx.ring(e.x, e.y, 3.6, 0xffffff, true, .5); this.fx.sparks(e.x, e.y, dir, 60, c!, 9); } if (d.state === 'ko') { this.addShake(.12); this.flash = Math.max(this.flash, .5); } break; }
+        case 'hit': { const heavy = e.damage > 70, d = m.fighters[e.who === 0 ? 1 : 0], v = this.fighters[e.who === 0 ? 1 : 0]!; const dir = m.fighters[e.who].facing; this.fx.sparks(e.x, e.y, dir, heavy ? 30 : 16, c!, heavy ? 6.5 : 4.6); this.fx.embers(e.x, e.y, heavy ? 14 : 7, c!, .4); this.fx.ring(e.x, e.y, heavy ? 1.7 : 1.05, c!, true, heavy ? .34 : .24); v.flash(heavy ? .75 : .5); this.addShake(heavy ? .075 : .028); this.hitWho = d.side; this.hitAmp = heavy ? .035 : .02; this.punch = heavy ? 1 : .35; if (e.move === 'ultimate') { this.flash = .42; this.addShake(.16); this.fx.ring(e.x, e.y, 3.6, 0xffffff, true, .5); this.fx.sparks(e.x, e.y, dir, 60, c!, 9); } if (d.state === 'ko') { this.addShake(.12); this.flash = Math.max(this.flash, .26); } break; }
         case 'block': this.fx.sparks(e.x, e.y + .1, -m.fighters[e.who].facing, 14, c!, 4.2); this.fx.ring(e.x, e.y + .1, .9, c!, true, .2); this.addShake(.016); break;
         case 'parry': this.fx.sparks(e.x, e.y + .15, m.fighters[e.who].facing, 34, c!, 7); this.fx.ring(e.x, e.y + .15, 2.1, 0xfff2d0, true, .42); this.fighters[e.who]!.flash(.55, 0xfff0c0); this.fighters[e.who]!.parried(); this.flash = .22; this.addShake(.05); this.punch = .8; break;
         case 'crush': this.fx.ring(e.x, e.y, 1.6, 0xffc070, false, .35); this.addShake(.05); break;
@@ -93,10 +93,10 @@ export class View {
   render(m: Match, dt: number, alpha: number): void { this.advance(m, dt, alpha); this.draw(); }
   /** Moves everything on screen without drawing. */
   advance(m: Match, dt: number, alpha: number): void {
-    this.time += dt; this.modeT += dt; const now = this.time, frozen = m.hitstop > 0, [a, b] = m.fighters; const u = m.fighters[this.ultWho]!, ulting = u.state === 'attack' && u.move === 'ultimate', charge = ulting && u.frame < u.span(u.data!.startup); this.ult += ((ulting ? 1 : 0) - this.ult) * Math.min(1, dt * (ulting ? 12 : 4)); this.stage.dim.value = 1 - .72 * (charge ? this.ult : this.ult * .55);
+    this.time += dt; this.modeT += dt; const now = this.time, frozen = m.hitstop > 0, [a, b] = m.fighters; const u = m.fighters[this.ultWho]!, ulting = u.state === 'attack' && u.move === 'ultimate', charge = ulting && u.frame < u.span(u.data!.startup); this.ult += ((ulting ? 1 : 0) - this.ult) * Math.min(1, dt * (ulting ? 12 : 4)); this.stage.dim.value = 1 - .85 * (charge ? this.ult : this.ult * .55);
     this.moveCamera(m, dt, charge); this.fighters.forEach((f, i) => { const sh = frozen && this.hitWho === i ? Math.sin(now * 95) * this.hitAmp : 0; f.render(dt, now, frozen ? 0 : alpha, i === 0 ? b : a, sh, this.camera, this.round > 1); });
     this.stage.setBladeIntensity(...(this.fighters.map(f => f.blade.on * f.blade.power * 1.15) as [number, number])); this.fighters.forEach((f, i) => { f.contacts.forEach((p, j) => this.stage.setContact(i * 3 + j, p, j < 2 ? .22 : .46, j < 2 ? .78 : .55)); });
-    this.stage.update(dt, this.camera); this.fx.update(dt, m.waves, alpha); this.flash *= Math.exp(-dt * 11); this.speed += ((ulting && !charge ? 1 : 0) - this.speed) * Math.min(1, dt * 12); const p = this.post.uni; p.uFlash!.value = this.reducedMotion ? this.flash * .25 : this.flash; p.uTime!.value = now; p.uSpeed!.value = this.speed; p.uDesat!.value = this.ult * .18; p.uVig!.value = .42 + this.ult * .3;
+    this.stage.update(dt, this.camera); this.fx.update(dt, m.waves, alpha); this.flash *= Math.exp(-Math.max(dt, 1 / 90) * 14); this.speed += ((ulting && !charge ? 1 : 0) - this.speed) * Math.min(1, dt * 12); const p = this.post.uni; p.uFlash!.value = this.reducedMotion ? this.flash * .25 : this.flash; p.uTime!.value = now; p.uSpeed!.value = this.speed; p.uDesat!.value = this.ult * .18; p.uVig!.value = .42 + this.ult * .3;
   }
   /** Draws the frame that advance prepared. */
   draw(): void {
@@ -105,10 +105,10 @@ export class View {
 
   private moveCamera(m: Match, dt: number, charge: boolean): void {
     const [a, b] = m.fighters, mid = (a.x + b.x) / 2, gap = Math.abs(a.x - b.x), hi = Math.max(a.y, b.y), asp = this.camera.aspect, eye = tA, look = tB; let ease = 5.5;
-    const half = Math.tan(15 * Math.PI / 180); const need = (gap / 2 + 1.05) / (half * asp), dist = Math.max(5.55, Math.min(8.4, need)); const lim = 2.4;
+    const half = Math.tan(15 * Math.PI / 180); const need = (gap / 2 + 1.05) / (half * asp), dist = Math.max(5.55, Math.min(8.4, need)); const lim = 3.3;
     const cx = Math.max(-lim, Math.min(lim, mid)); eye.set(cx, 1.80 + hi * .30 + (dist - 5.5) * .05, dist); look.set(cx, 1.23 + hi * .36 + (dist - 5.5) * .07, 0);
     if (this.mode === 'menu') { const t = this.time * .11; eye.set(-1.15 + Math.sin(t) * .5, 1.35 + Math.sin(t * .7) * .1, 6.6); look.set(-1.3 + Math.sin(t) * .15, 1.55, 0); ease = 2; }
-    else if (this.mode === 'intro') { if (this.round === 1) { const t = this.modeT, k = t < 1.15 ? 0 : t < 2.05 ? 1 : 2; if (k < 2) { const f = m.fighters[k === 0 ? 0 : 1], s = f.facing, z = t - (k ? 1.15 : 0); eye.set(f.x + s * (1.5 - z * .25), 1.28 + z * .10, 2.55 - z * .12); look.set(f.x - s * .10, 1.30, 0); if (this.modeT < .05 || (k === 1 && z < dt * 1.5)) ease = 999; else ease = 9; } else ease = 5; } }
+    else if (this.mode === 'intro') { if (this.round === 1) { const t = this.modeT, k = t < 1.15 ? 0 : t < 2.05 ? 1 : 2; if (k < 2) { const f = m.fighters[k === 0 ? 0 : 1], s = f.facing, z = t - (k ? 1.15 : 0); eye.set(f.x + s * (1.05 - z * .25), 1.28 + z * .10, 2.55 - z * .12); look.set(f.x - s * .10, 1.30, 0); if (this.modeT < .05 || (k === 1 && z < dt * 1.5)) ease = 999; else ease = 9; } else ease = 5; } }
     else if (this.mode === 'victory') { const w = m.fighters[this.victor]!, s = w.facing, t = Math.min(1, this.modeT / 2.6); eye.set(w.x + s * (1.05 - .35 * t), 1.18 + t * .12, 3.35 - t * .35); look.set(w.x + s * .18, 1.22 + (w.id === 'taro' ? .02 : .04), 0); ease = 3.2; }
     if (charge) { const u = m.fighters[this.ultWho]!; eye.set(u.x + u.facing * 1.0, 1.15, 3.5); look.set(u.x + u.facing * .35, 1.42, 0); ease = 11; }
     const k = 1 - Math.exp(-dt * ease); this.eye.lerp(eye, k); this.look.lerp(look, k); this.punch *= Math.exp(-dt * 9); this.shake *= Math.exp(-dt * 10); const c = this.camera, q = this.shake, t = this.time; c.position.copy(this.eye); c.position.z -= this.punch * .22; c.position.x += Math.sin(t * 61) * q; c.position.y += Math.sin(t * 73 + 1) * q * .8; tC.copy(this.look); tC.x += Math.sin(t * 57 + 2) * q * .5; c.lookAt(tC); c.updateMatrixWorld();
@@ -118,7 +118,11 @@ export class View {
 }
 const tA = new THREE.Vector3(), tB = new THREE.Vector3(), tC = new THREE.Vector3();
 
+/** Gives back the graphics memory of what a match built for itself; the loaded models stay. */
+function free(o: THREE.Object3D): void { o.traverse(c => { const m = c as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); }
+/** Remembers a model's rest pose the first time and puts it back after that: a rig measures the model it is given. */
+function toRest(m: THREE.Object3D): void { m.removeFromParent(); m.traverse(o => { const r = o.userData.rest as { p: THREE.Vector3; q: THREE.Quaternion; s: THREE.Vector3 } | undefined; if (r) { o.position.copy(r.p); o.quaternion.copy(r.q); o.scale.copy(r.s); } else o.userData.rest = { p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone() }; }); }
 function cloneSkinned(src: THREE.Object3D): THREE.Object3D {
-  const c = src.clone(true), a: THREE.Object3D[] = [], b: THREE.Object3D[] = []; src.traverse(o => a.push(o)); c.traverse(o => b.push(o));
+  toRest(src); const c = src.clone(true), a: THREE.Object3D[] = [], b: THREE.Object3D[] = []; src.traverse(o => a.push(o)); c.traverse(o => b.push(o));
   a.forEach((o, i) => { const s = o as THREE.SkinnedMesh; if (s.isSkinnedMesh) { const d = b[i] as THREE.SkinnedMesh; d.bind(new THREE.Skeleton(s.skeleton.bones.map(k => b[a.indexOf(k)] as THREE.Bone), s.skeleton.boneInverses.map(q => q.clone())), s.bindMatrix); } }); return c;
 }

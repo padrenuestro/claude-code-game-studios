@@ -33,7 +33,7 @@ def build():
     eyes.W[:] = 0; eyes.W[:, nm.index('head')] = 1; parts['eyes'] = eyes
     lash = merge([b.part(f'helper-{s}-eyelashes-{i}') for s in 'lr' for i in (2,)]); lash.W[:] = 0; lash.W[:, nm.index('head')] = 1; parts['lashes'] = lash
     # --- inner shirt ---
-    inner = b.cut((z > 1.12) & (z < neckz - .012 + .02 * (y > 0)) & (arm < .25)); inner.inflate(.006); parts['inner'] = inner
+    inner = b.cut((z > 1.12) & (z < neckz - .012 + .02 * (y > 0)) & (arm < .03) & (abs(b.v[:, 0]) < .135)); inner.inflate(.006); level_rim(inner, lambda v: neckz - .014 + .022 * sm(-.02, .06, v[:, 1]), neckz - .06); parts['inner'] = inner
     body_ob = b.cut(z > 0).to_obj('collider')
     # --- jacket with sleeves to mid forearm, cloth-relaxed ---
     V = (y < -.02) & (z > 1.2) & (ax < .012 + (z - 1.2) * .42)
@@ -204,6 +204,13 @@ def pad(ps, names):
         for j, k in enumerate(p.names): W[:, names.index(k)] = p.W[:, j]
         p.W = W; p.names = names
 
+def level_rim(p, h, above):
+    """Pulls the ragged upper edge left by a vertex cut onto one clean line."""
+    cnt = {}
+    for f in p.f:
+        for a, c in zip(f, list(f[1:]) + [f[0]]): k = (min(a, c), max(a, c)); cnt[k] = cnt.get(k, 0) + 1
+    e = np.array(sorted({i for k, n in cnt.items() if n == 1 for i in k})); e = e[p.v[e, 2] > above]; p.v[e, 2] = h(p.v[e])
+
 def hair(b, parts, nm):
     """Silver hair as ~150 tapered clumps following a swept-back flow, over a scalp cap."""
     rng = np.random.default_rng(7); hv = parts['head']; top = hv.v[:, 2].max(); H = hv.v[hv.v[:, 2] > top - .24]; cx = np.array([0, (H[:, 1].min() + H[:, 1].max()) / 2 + .012, top - .105])
@@ -215,12 +222,16 @@ def hair(b, parts, nm):
     chain(b, 'hairL', [scalp(60, 40)[0], scalp(70, 5, .03)[0], scalp(75, -20, .04)[0]], 'head'); chain(b, 'hairR', [scalp(-60, 40)[0], scalp(-70, 5, .03)[0], scalp(-75, -20, .04)[0]], 'head')
     names = nm + [q[0] for q in b.extra_bones]; out = []
     def clump(pts, w, th, grp, flat=None):
-        c = spline(pts, 9); n = len(c); T = np.gradient(c, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); O = c - cx; O /= np.linalg.norm(O, axis=1, keepdims=True)
+        """One lock: a broad flat ribbon and three finer ones that leave it towards the tip."""
+        pts = [np.asarray(q, float) for q in pts]; lock(pts, w * 1.22, th * .62, grp, 8)
+        for _ in range(3): j = rng.normal(0, 1, 3); k = np.linspace(0, 1, len(pts)); lk = 1 + .16 * rng.random(); lock([pts[0] + (q - pts[0]) * (1 + (lk - 1) * t_) + j * w * (.42 + .75 * t_ * t_) for q, t_ in zip(pts, k)], w * (.40 + .22 * rng.random()), th * .42, grp, 6)
+    def lock(pts, w, th, grp, seg):
+        c = spline(pts, seg); n = len(c); T = np.gradient(c, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); O = c - cx; O /= np.linalg.norm(O, axis=1, keepdims=True)
         S_ = np.cross(T, O); S_ /= np.linalg.norm(S_, axis=1, keepdims=True); N = np.cross(S_, T); t = np.linspace(0, 1, n); prof = (.55 + .45 * np.sin(np.pi * np.minimum(t * 1.25, 1) ** .8)) * (1 - t ** 2.6) ** .8 + .002
         R = []
         for i in range(n):
-            k = [(-1, 0), (-.45, .8), (.1, 1.0), (1, 0), (.4, -.5), (-.4, -.5)]; R.append([c[i] + S_[i] * a * w * prof[i] + N[i] * h * th * prof[i] for a, h in k])
-        v, f, uv = loft(R, 1); W = np.zeros((len(v), len(names))); tt = np.tile(t, 6)
+            k = [(-1, 0), (-.4, .8), (.35, .9), (1, 0), (0, -.5)]; R.append([c[i] + S_[i] * a * w * prof[i] + N[i] * h * th * prof[i] for a, h in k])
+        v, f, uv = loft(R, 1); W = np.zeros((len(v), len(names))); tt = np.tile(t, 5)
         if grp:
             m = sm(.15, 1, tt); W[:, names.index('head')] = 1 - m; W[:, names.index(grp + '_0')] = m * (1 - m); W[:, names.index(grp + '_1')] = m * m
         else: W[:, names.index('head')] = 1
@@ -234,13 +245,13 @@ def hair(b, parts, nm):
                 P, N = surf.near(r + back * l * t + [0, 0, .03]); pts.append(P[0] + N[0] * (.006 + up * o))
             pts.append(pts[-1] + (pts[-1] - pts[-2]) * .9 + [J(.008), 0, .012 + J(.010)]); clump(pts, .0135 + rng.random() * .006, .008, 'hairT')
     # back of the head, falling to the nape
-    for el, L, n in ((75, .13, 7), (55, .13, 9), (32, .12, 9), (10, .10, 9), (-8, .075, 7)):
+    for el, L, n in ((75, .17, 7), (55, .175, 9), (32, .165, 9), (10, .14, 9), (-8, .105, 7)):
         for az in np.linspace(100, 260, n):
             a = az + J(5); r, d = scalp(a, el + J(3)); l = L * (1 + J(.15)); o = np.array([np.sin(np.radians(a)), -np.cos(np.radians(a)), 0]); m1 = r + d * .020 + o * l * .30 + [0, 0, -l * .28]; e_ = m1 + o * l * (.38 + J(.07)) + [0, 0, -l * (.42 + J(.06))]
             clump([r - d * .005, r + d * .012 + o * .006, m1, e_], .018 + rng.random() * .006, .009, 'hairB')
     # sides over the ears
     for s in (1, -1):
-        for el, az, L in ((48, 58, .12), (40, 78, .12), (30, 66, .10), (26, 88, .11), (15, 84, .085), (12, 100, .09), (38, 98, .12)):
+        for el, az, L in ((50, 50, .15), (48, 62, .16), (40, 78, .16), (34, 60, .13), (30, 70, .14), (26, 88, .15), (15, 84, .115), (12, 100, .12), (38, 98, .16), (22, 74, .12)):
             r, d = scalp(s * (az + J(3)), el + J(2)); l = L * (1 + J(.1)); m1 = r + d * .014 + np.array([0, .30, -.45]) * l; e_ = m1 + np.array([s * .16, .52, -.36]) * l; clump([r - d * .005, r + d * .012 + np.array([0, .1, -.15]) * l, m1, e_], .015, .007, 'hairL' if s > 0 else 'hairR')
     # bangs: parted off-centre, swept to the sides, tips over the brow
     for az, tip, el1, L in ((-6, -30, 17, 0), (-16, -44, 12, 0), (-28, -56, 6, 0), (4, 20, 22, 0), (13, 38, 15, 0), (24, 52, 8, 0), (36, 62, 2, 0), (-40, -66, 0, 0), (-2, -14, 24, 0), (9, 27, 30, 0)):
