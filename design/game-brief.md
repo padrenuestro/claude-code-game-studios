@@ -17,7 +17,7 @@
 The title shows both fighters in guard. Fight, choose Kael or Taro, step onto the terrace; each fighter is introduced, then the first exchange. Practice teaches ten things one at a time with a partner that sets each one up.
 
 ## Challenge
-Three levels. Random button pressing beats Novice, wins about half against Master and loses most fights to Legend, which parries, punishes and breaks guards. A loss costs only the match.
+Three levels. Random button pressing beats Novice, wins about a third against Master and almost never against Legend, which parries, punishes, breaks guards and learns a repeated move. A loss costs only the match.
 
 ## Core loop
 - Read the distance, strike, guard or parry; guard is beaten by the palm, the palm by a strike, the high cut by a crouch.

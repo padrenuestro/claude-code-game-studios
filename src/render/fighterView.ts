@@ -48,7 +48,7 @@ export class FighterView {
       case 'blockstun': return st('blockhit', f / s.stunTotal, 2, String(s.stunTotal + s.health));
       case 'dash': return st('dash', f / RULES.dash.frames, 3); case 'backdash': return st('backdash', f / RULES.dash.back_frames, 3);
       case 'hitstun': return st(s.lastHurt === 'heavy' ? 'hitHeavy' : s.lastHurt === 'low' ? 'hitLow' : 'hitHigh', f / s.stunTotal, 1, String(s.health));
-      case 'crushed': return st('crushed', f / s.stunTotal, 2); case 'stagger': return st('stagger', f / s.stunTotal, 2);
+      case 'crushed': return st('crushed', f / s.stunTotal, 2); case 'stagger': return st('stagger', f / s.stunTotal, 6);
       case 'jump': if (s.grounded) return st('crouch', 0, 3, 'load'); return st('jump', THREE.MathUtils.clamp(1 - (s.vy + RULES.jump_velocity) / (2 * RULES.jump_velocity), 0, 1), 4);
       case 'knockdown': return st(s.lastHurt === 'low' ? 'fallLow' : s.lastHurt === 'heavy' ? 'fallHeavy' : 'fallBack', Math.min(1, f / 30), 2); case 'getup': return st('getup', f / RULES.getup_frames, 3); case 'ko': return st('ko', Math.min(1, f / 40), 2);
       case 'win': return st('win', Math.min(1, f / 90), 14); case 'intro': return st('intro', roundWin ? 1 : Math.min(1, f / 125), 1);
