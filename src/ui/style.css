@@ -108,6 +108,6 @@ input[type=range] { appearance: none; -webkit-appearance: none; width: calc(var(
 .pause .sheet, .result .sheet { grid-template-columns: 1fr 1fr; width: calc(var(--u) * 96); } .pause .sheet > :not(.btn), .result .sheet > :not(.btn), .sheet .btn.main { grid-column: 1 / -1; } .sheet .btn { font-size: calc(var(--u) * 5.2); padding: 0 calc(var(--u) * 3); }
 
 /* a tablet has height to spare: smaller title beside the fighter, move list in one roomy block */
-@container (max-aspect-ratio: 1.6) { .hero-title h1 { font-size: calc(var(--u) * 15); } .hero-title p { font-size: calc(var(--u) * 3.6); } .title nav { width: calc(var(--u) * 46); } .btn { font-size: calc(var(--u) * 4.4); min-height: calc(var(--u) * 8); } .moves li { padding: calc(var(--u) * 2.6) 0; } .set { grid-template-columns: 1fr; align-content: center; } .card { grid-template-columns: 1fr; grid-template-rows: 46% 1fr; } }
+@container (max-aspect-ratio: 1.6) { .hero-title h1 { font-size: calc(var(--u) * 15); } .hero-title p { font-size: calc(var(--u) * 3.6); } .title nav { width: calc(var(--u) * 46); } .btn { font-size: calc(var(--u) * 4.4); min-height: calc(var(--u) * 8); } .moves li { padding: calc(var(--u) * 2.6) 0; } .set { grid-template-columns: 1fr; align-content: center; } .card { grid-template-columns: 1fr; grid-template-rows: 50% 1fr; } .card img { object-position: 50% 45%; } }
 /* longer lists fade out at the edge that still scrolls */
 .panel { mask-image: linear-gradient(#000 calc(100% - var(--u) * 5), #0006); }

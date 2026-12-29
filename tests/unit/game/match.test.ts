@@ -31,6 +31,25 @@ describe('hit resolution', () => {
   it('test_held_attack_becomes_heavy', () => { const m = ready(); const e = run(m, 50, () => inp({ attack: true })); expect(e.some(x => x.type === 'hit' && x.move === 'heavy')).toBe(true); });
 });
 
+describe('regressions', () => {
+  it('test_string_stays_a_string_with_forward_held', () => {
+    const m = ready(); const e = run(m, 90, f => inp({ x: 1, attack: f % 15 < 2 && f < 47 })); expect(e.flatMap(x => (x.type === 'swing' && x.who === 0 ? [x.move] : []))).toEqual(['light1', 'light2', 'light3']);
+  });
+  it('test_jump_loads_the_legs_before_leaving_the_floor', () => {
+    const m = ready(3), p = m.fighters[0]; run(m, RULES.jump_start, tap({ up: true })); expect(p.state).toBe('jump'); expect(p.y).toBe(0); run(m, 4, () => NO_INPUT); expect(p.y).toBeGreaterThan(0);
+  });
+  it('test_air_attack_leaves_the_fighter_open_after_landing', () => {
+    const m = ready(3), p = m.fighters[0]; let open = 0; run(m, 80, f => { if (p.state === 'land') open++; return inp({ up: f < 2, attack: f === 18 }); }); expect(open).toBeGreaterThanOrEqual(RULES.air_land_frames - 1);
+  });
+  it.each(['light1', 'heavy', 'low', 'lunge', 'air', 'palm'] as const)('test_swords_length_apart_after_%s', id => {
+    const m = ready(1), [p, q] = m.fighters; p.start(id); let least = 9; run(m, 12 + MOVES[id].startup, () => { if (p.state === 'attack' && p.frame > MOVES[id].startup) least = Math.min(least, Math.abs(p.x - q.x)); return NO_INPUT; }); expect(least).toBeGreaterThan(.85);
+  });
+  it('test_repeating_one_move_does_not_beat_the_hard_rival', () => {
+    const bots: Record<string, (f: number) => Partial<Input>> = { low: f => ({ x: 1, down: f % 20 < 10, attack: f % 20 === 5 }), air: f => ({ x: 1, up: f % 40 < 2, attack: f % 40 === 22 }), palm: f => ({ x: 1, palm: f % 24 === 0 }) };
+    for (const [name, bot] of Object.entries(bots)) { let won = 0; for (let s = 0; s < 12; s++) { const m = new Match('kael', 'taro'), ai = new Ai('hard', seeded(s * 11 + 3)), [p, q] = m.fighters; for (let f = 0; f < 26000 && m.phase !== 'matchEnd'; f++) m.step(inp(bot(f)), ai.think(m, q, p)); if (m.wins[0] > m.wins[1]) won++; } expect(won, name).toBeLessThanOrEqual(4); }
+  });
+});
+
 describe('energy', () => {
   it('test_wave_costs_one_segment_and_travels_to_the_foe', () => { const m = ready(3.4); m.fighters[0].energy = 120; const e = run(m, 70, f => inp({ down: f < 4, palm: f === 2 })); expect(e.some(x => x.type === 'hit' && x.move === 'wave')).toBe(true); expect(m.fighters[0].energy).toBeLessThan(60); });
   it('test_wave_without_energy_is_refused', () => { const m = ready(3); m.fighters[0].energy = 10; const e = run(m, 10, f => inp({ down: true, palm: f === 2 })); expect(e.some(x => x.type === 'noEnergy')).toBe(true); expect(m.waves.length).toBe(0); });

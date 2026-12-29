@@ -98,12 +98,16 @@ def build():
     pz = kn - .15; pt = b.cut((z > pz) & (z < hip + .20) & (arm < .1)); pt.smooth(4); pt.n = vnormals(pt.v, pt.f); Z = pt.v[:, 2]; blo = .018 + .075 * sm(hip + .05, hip - .20, Z) * sm(pz, pz + .13, Z); nn = pt.n.copy(); inn = np.sign(pt.v[:, 0]) * nn[:, 0] < 0; nn[:, 0] *= np.where(inn, .35, 1.1); nn[:, 2] *= .2
     pt.v = pt.v + nn * blo[:, None]; pt.smooth(6); pt = subdiv(pt, 1); po = pt.to_obj('pt'); Z = pt.v[:, 2]; pin = np.zeros(len(pt.v)); pin[list(border(pt.f))] = 1; pin = np.maximum(pin, sm(hip + .06, hip + .13, Z)); pin = np.maximum(pin, sm(pz + .03, pz + .01, Z))
     pt.v = cloth(po, pin, body_ob, 42, grow=.27, bend=.05, tension=8, gravity=1.5); pt.n = vnormals(pt.v, pt.f); pt.smooth(1); parts['pants'] = pt; bpy.data.objects.remove(po)
+    side = np.where(pt.W[:, nm.index('thigh_l')] + pt.W[:, nm.index('calf_l')] >= pt.W[:, nm.index('thigh_r')] + pt.W[:, nm.index('calf_r')], 1, -1); low = pt.v[:, 2] < hip - .10        # wide legs meet in the middle: a vertex belongs to the leg that moves it, not to the half it lies in
+    pt.v[low, 0] = side[low] * np.maximum(pt.v[low, 0] * side[low], .006)
+    far = {1: [nm.index('thigh_r'), nm.index('calf_r')], -1: [nm.index('thigh_l'), nm.index('calf_l')]}; own = {1: nm.index('thigh_l'), -1: nm.index('thigh_r')}
+    for s in (1, -1): q = low & (side == s); pt.W[q, own[s]] += pt.W[q][:, far[s]].sum(1); pt.W[np.ix_(q, far[s])] = 0
     zk = J['calf_l'][2]; fr_ = sm(.05, -.05, pt.v[:, 1] - J['calf_l'][1]); m = sm(zk + .035 + .050 * fr_, zk - .050 - .010 * fr_, pt.v[:, 2])
     for s in (1, -1):        # less cloth in the hollow of the knee, so bending it does not push a flap out in front
-        q = pt.v[:, 0] * s > 0; c_ = J['calf_l'] * [s, 1, 1]; d_ = (pt.v[q] - c_) * [1, 1, 0]; r_ = np.linalg.norm(d_, axis=1); k = sm(zk + .20, zk + .03, pt.v[q][:, 2]); lim = .092 + .012 * fr_[q]; pt.v[q] += d_ * ((np.minimum(lim / r_, 1) - 1) * k)[:, None]       # the gathered hem rides on the shin, so a lifted knee stays closed
+        q = side == s; c_ = J['calf_l'] * [s, 1, 1]; d_ = (pt.v[q] - c_) * [1, 1, 0]; r_ = np.linalg.norm(d_, axis=1); k = sm(zk + .20, zk + .03, pt.v[q][:, 2]); lim = .092 + .012 * fr_[q]; pt.v[q] += d_ * ((np.minimum(lim / r_, 1) - 1) * k)[:, None]       # the gathered hem rides on the shin, so a lifted knee stays closed
     for sd in ('l', 'r'): a_, c_ = nm.index('thigh_' + sd), nm.index('calf_' + sd); tot = pt.W[:, a_] + pt.W[:, c_]; c_w = tot * m; pt.W[:, c_] = c_w; pt.W[:, a_] = tot - c_w
     for s in (1, -1):        # the hem closes on the shin: no open cup when the knee comes up
-        q = pt.v[:, 0] * s > 0; A = J['foot_l'] * [s, 1, 1]; K = J['calf_l'] * [s, 1, 1]; P_ = pt.v[q]; t = np.clip(((P_ - A) @ (K - A)) / ((K - A) @ (K - A)), 0, 1.2); cc = A + (K - A) * t[:, None]; d_ = P_ - cc; r_ = np.linalg.norm(d_, axis=1); k = sm(pz + .065, pz + .012, P_[:, 2]); goal = .066 + .030 * sm(pz + .012, pz + .05, P_[:, 2]); pt.v[q] = cc + d_ * (1 + (np.minimum(goal / r_, 1) - 1) * k)[:, None]
+        q = side == s; A = J['foot_l'] * [s, 1, 1]; K = J['calf_l'] * [s, 1, 1]; P_ = pt.v[q]; t = np.clip(((P_ - A) @ (K - A)) / ((K - A) @ (K - A)), 0, 1.2); cc = A + (K - A) * t[:, None]; d_ = P_ - cc; r_ = np.linalg.norm(d_, axis=1); k = sm(pz + .065, pz + .012, P_[:, 2]); goal = .066 + .030 * sm(pz + .012, pz + .05, P_[:, 2]); pt.v[q] = cc + d_ * (1 + (np.minimum(goal / r_, 1) - 1) * k)[:, None]
     pt.n = vnormals(pt.v, pt.f)
     # shin wraps
     wr = []

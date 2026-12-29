@@ -60,7 +60,7 @@ export class View {
   /** Lowers or raises the drawing resolution while playing; 1 is the tier's own size. */
   setResolution(f: number): void { if (Math.abs(f - this.factor) < .01) return; this.factor = f; this.resize(); }
   get resolution(): number { return this.factor; } private factor = 1;
-  resize(): void { const T = TIERS[this.quality], w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight, dpr = Math.min(devicePixelRatio || 1, 3) * T.scale, k = Math.min(dpr, MAX_WIDTH[this.quality] / w) * this.factor; this.renderer.setPixelRatio(1); this.renderer.setSize(Math.round(w * k), Math.round(h * k), false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.post?.resize(Math.round(w * k), Math.round(h * k)); }
+  resize(): void { const T = TIERS[this.quality], w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight, dpr = Math.min(devicePixelRatio || 1, 3) * T.scale, k = Math.min(dpr, MAX_WIDTH[this.quality] / w) * this.factor; this.renderer.setPixelRatio(1); this.renderer.setSize(Math.round(w * k), Math.round(h * k), false); this.camera.aspect = w / h; this.camera.fov = 2 * Math.atan(HALF_FOV * Math.max(1, 1.25 / (w / h))) * 180 / Math.PI; this.camera.updateProjectionMatrix(); this.post?.resize(Math.round(w * k), Math.round(h * k)); }
 
   /** One simulation frame happened, with these events. */
   tick(m: Match, ev: GameEvent[]): void {
@@ -68,10 +68,10 @@ export class View {
     for (const e of ev) {
       const c = 'who' in e ? this.fx['colors'][e.who] : null;
       switch (e.type) {
-        case 'round': this.round = e.n; this.setMode('intro'); for (const f of this.fighters) f.reset(); break;
-        case 'fight': this.setMode('fight'); break;
-        case 'hit': { const heavy = e.damage > 70, d = m.fighters[e.who === 0 ? 1 : 0], v = this.fighters[e.who === 0 ? 1 : 0]!; const dir = m.fighters[e.who].facing; this.fx.sparks(e.x, e.y, dir, heavy ? 30 : 16, c!, heavy ? 6.5 : 4.6); this.fx.embers(e.x, e.y, heavy ? 14 : 7, c!, .4); this.fx.ring(e.x, e.y, heavy ? 1.5 : 1.0, c!, true, heavy ? .26 : .18); if (heavy) this.fx.slash(e.x, e.y, 2.3, SLASH[e.move] ?? .5 * dir, c!, .24); v.flash(heavy ? .55 : .40); v.kick(e.move === 'low' ? -.5 : heavy ? 1.5 : 1); this.addShake(heavy ? .075 : .028); this.hitWho = d.side; this.hitAmp = heavy ? .035 : .02; this.punch = heavy ? 1 : .35; if (e.move === 'ultimate') { this.flash = .045; this.addShake(.14); this.fx.slash(e.x, e.y + .1, 6.5, e.who === 0 && m.fighters[0].id === 'kael' || m.fighters[e.who].id === 'kael' ? .06 : -.9 * dir, c!, .75); this.fx.sparks(e.x, e.y, dir, 60, c!, 9); this.fx.embers(e.x, e.y, 40, c!, 1.2, 2); } if (d.state === 'ko') { this.addShake(.12); this.flash = Math.max(this.flash, .05); } break; }
-        case 'block': this.fx.sparks(e.x, e.y + .1, -m.fighters[e.who].facing, 14, c!, 4.2); this.fx.ring(e.x, e.y + .1, .8, c!, true, .16); this.fighters[e.who]!.kick(.45); this.addShake(.016); break;
+        case 'round': this.round = e.n; if (this.mode !== 'menu') this.setMode('intro'); for (const f of this.fighters) f.reset(); break;
+        case 'fight': if (this.mode !== 'menu') this.setMode('fight'); break;
+        case 'hit': { const heavy = e.damage > 70, d = m.fighters[e.who === 0 ? 1 : 0], v = this.fighters[e.who === 0 ? 1 : 0]!; const dir = m.fighters[e.who].facing; this.fx.sparks(e.x, e.y, dir, heavy ? 30 : 16, c!, heavy ? 6.5 : 4.6); this.fx.embers(e.x, e.y, heavy ? 14 : 7, c!, .4); this.fx.ring(e.x, e.y, heavy ? 1.5 : 1.0, c!, true, heavy ? .26 : .18); if (heavy) this.fx.slash(e.x, e.y, 2.3, SLASH[e.move] ?? .5 * dir, c!, .24); v.flash(heavy ? .55 : .40); v.kick(e.move === 'low' ? -.5 : heavy ? 1.5 : 1); this.addShake(heavy ? .075 : .028); this.hitWho = d.side; this.hitAmp = heavy ? .035 : .02; this.punch = heavy ? 1 : .35; if (e.move === 'ultimate') { this.flash = .045; this.addShake(.14); this.fx.slash(e.x, e.y + .1, 6.5, e.who === 0 && m.fighters[0].id === 'kael' || m.fighters[e.who].id === 'kael' ? .06 : -.9 * dir, c!, .5); this.fx.sparks(e.x, e.y, dir, 60, c!, 9); this.fx.embers(e.x, e.y, 40, c!, 1.2, 2); } if (d.state === 'ko') { this.addShake(.12); this.flash = Math.max(this.flash, .05); } break; }
+        case 'block': this.fx.sparks(e.x, e.y + .1, -m.fighters[e.who].facing, 14, c!, 4.2); this.fx.ring(e.x, e.y + .1, .8, c!, true, .16); this.fighters[e.who]!.kick(.45); if (e.move !== 'wave') this.fighters[e.who === 0 ? 1 : 0]!.bounced(); this.addShake(.016); break;
         case 'parry': this.fx.sparks(e.x, e.y + .15, m.fighters[e.who].facing, 34, c!, 7); this.fx.ring(e.x, e.y + .15, 1.7, c!, true, .26); this.fx.slash(e.x, e.y + .15, 2.2, .9 * m.fighters[e.who].facing, c!, .30); this.fighters[e.who]!.flash(.55, 0xfff0c0); this.fighters[e.who]!.parried(); this.flash = .03; this.addShake(.05); this.punch = .8; break;
         case 'crush': this.fx.ring(e.x, e.y, 1.6, 0xffc070, false, .35); this.addShake(.05); break;
         case 'wave': this.fx.ring(e.x + m.fighters[e.who].facing * .6, e.y, 1.3, c!, false, .3); this.addShake(.02); break;
@@ -105,9 +105,9 @@ export class View {
 
   private moveCamera(m: Match, dt: number, charge: boolean): void {
     const [a, b] = m.fighters, mid = (a.x + b.x) / 2, gap = Math.abs(a.x - b.x), hi = Math.max(a.y, b.y), asp = this.camera.aspect, eye = tA, look = tB; let ease = 5.5;
-    const half = Math.tan(15 * Math.PI / 180); const need = (gap / 2 + 1.15) / (half * asp), dist = Math.max(5.80, Math.min(8.6, need)); const lim = 3.3;
-    const cx = Math.max(-lim, Math.min(lim, mid)); eye.set(cx, 1.62 + hi * .30 + (dist - 5.5) * .05, dist); look.set(cx, 1.03 + hi * .40 + (dist - 5.5) * .05, 0);
-    if (this.mode === 'menu') { const t = this.time * .11; eye.set(-1.15 + Math.sin(t) * .5, 1.35 + Math.sin(t * .7) * .1, 6.6); look.set(-1.3 + Math.sin(t) * .15, 1.55, 0); ease = 2; }
+    const need = (gap / 2 + 1.15) / (HALF_FOV * Math.max(asp, 1.25)), dist = Math.max(5.80, Math.min(8.6, need)) + hi * .75; const lim = 3.3;
+    const cx = Math.max(-lim, Math.min(lim, mid)); eye.set(cx, 1.62 + hi * .40 + (dist - 5.5) * .05, dist); look.set(cx, 1.03 + hi * .52 + (dist - 5.5) * .05, 0);
+    if (this.mode === 'menu') { const t = this.time * .11; const wide = Math.min(1, Math.max(0, (asp - 1.3) / .6)), z = 7.7, off = -2 * z * HALF_FOV * Math.max(asp, 1.25) * (.075 + .1 * wide); eye.set(off + Math.sin(t) * .4, 1.35 + Math.sin(t * .7) * .1, z); look.set(off + Math.sin(t) * .1, 1.75 - .22 * wide, 0); ease = 2; }
     else if (this.mode === 'intro') { if (this.round === 1) { const t = this.modeT, k = t < 1.15 ? 0 : t < 2.05 ? 1 : 2; if (k < 2) { const f = m.fighters[k === 0 ? 0 : 1], s = f.facing, z = t - (k ? 1.15 : 0); eye.set(f.x + s * (1.05 - z * .25), 1.28 + z * .10, 2.55 - z * .12); look.set(f.x - s * .10, 1.30, 0); if (this.modeT < .05 || (k === 1 && z < dt * 1.5)) ease = 999; else ease = 9; } else ease = 5; } }
     else if (this.mode === 'victory') { const w = m.fighters[this.victor]!, s = w.facing, t = Math.min(1, this.modeT / 2.6); eye.set(w.x + s * (1.05 - .35 * t), 1.18 + t * .12, 3.35 - t * .35); look.set(w.x + s * .18, 1.22 + (w.id === 'taro' ? .02 : .04), 0); ease = 3.2; }
     if (charge) { const u = m.fighters[this.ultWho]!; eye.set(u.x + u.facing * 1.0, 1.15, 3.5); look.set(u.x + u.facing * .35, 1.42, 0); ease = 11; } else if (m.fighters[this.ultWho]!.move === 'ultimate') ease = 16;
@@ -116,6 +116,8 @@ export class View {
   /** Snaps the camera, for the first frame and for tests. */
   cut(): void { this.modeT = 0; this.eye.set(0, 1.4, 6); this.look.set(0, 1.3, 0); }
 }
+/** Half the camera's height of view at one metre; narrow windows widen it so both fighters stay in the picture. */
+const HALF_FOV = Math.tan(15 * Math.PI / 180);
 /** Angle of the light left by a heavy blow. */
 const SLASH: Partial<Record<MoveId, number>> = { heavy: 1.35, light3: 1.1, lunge: 0, air: 1.2, palm: 0 };
 const tA = new THREE.Vector3(), tB = new THREE.Vector3(), tC = new THREE.Vector3();

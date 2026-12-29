@@ -17,6 +17,7 @@ const CFG: Record<string, ChainCfg> = {
 };
 
 /** Rotation taking the frame (d0, p0) onto (d1, p1); the second vector of each pair only sets the twist. */
+const SIDE = new THREE.Vector3(0, 0, -1);
 function frameRot(d0: V3, p0: V3, d1: V3, p1: V3, out: Q4): Q4 {
   const f = (d: V3, p: V3, m: THREE.Matrix4): THREE.Matrix4 => { const x = tA.copy(d).normalize(), z = tB.crossVectors(x, p).normalize(), y = tC.crossVectors(z, x); return m.makeBasis(x, y, z); };
   qA.setFromRotationMatrix(f(d0, p0, mA)); out.setFromRotationMatrix(f(d1, p1, mA)); return out.multiply(qA.invert());
@@ -93,7 +94,8 @@ export class Rig {
       const ballDist = Math.abs(B[ba]!.p0.x - B[ft]!.p0.x), hl = Math.max(0, heel) * D, dF = Rig.euler(yaw, heel, 0, new Q());
       const tgt = new V(g(c, 0) * leg, g(c, 2) * leg + ank0 + Math.sin(hl) * ballDist, g(c, 1) * leg + flat); tgt.x += (1 - Math.cos(hl)) * ballDist * Math.cos(yaw * D); tgt.z += (1 - Math.cos(hl)) * ballDist * Math.sin(yaw * D);
       const lean = Math.abs(g('pr', 1)) > 55 ? 1 : 0, pole = new V(Math.cos(yaw * .75 * D), lean * .9 + .12, Math.sin(yaw * .75 * D)); pole.z += s === 'r' ? .18 : -.10;
-      const knee = this.ik(hip, tgt, this.legL.a, this.legL.b, pole, .998), poleR = X; frameRot(vB.copy(B[ca]!.p0).sub(B[th]!.p0), poleR, vC.copy(knee).sub(hip), pole, qD); this.rot(th, qD); this.place(ca); frameRot(vB.copy(B[ft]!.p0).sub(B[ca]!.p0), poleR, vC.copy(tgt).sub(knee), pole, qD); this.rot(ca, qD); this.place(ft); this.rot(ft, dF); this.place(ba); this.rot(ba, heel > 0 ? Rig.euler(yaw, 0, 0, new Q()) : dF);
+      const knee = this.ik(hip, tgt, this.legL.a, this.legL.b, pole, .998), hinge = vE.crossVectors(pole, vF.copy(tgt).sub(hip)).normalize().clone();   // both bones turn about the knee's own axis, so a raised thigh never rolls over
+      frameRot(vB.copy(B[ca]!.p0).sub(B[th]!.p0), SIDE, vC.copy(knee).sub(hip), hinge, qD); this.rot(th, qD); this.place(ca); frameRot(vB.copy(B[ft]!.p0).sub(B[ca]!.p0), SIDE, vC.copy(tgt).sub(knee), hinge, qD); this.rot(ca, qD); this.place(ft); this.rot(ft, dF); this.place(ba); this.rot(ba, heel > 0 ? Rig.euler(yaw, 0, 0, new Q()) : dF);
       const w = this.scale * (this.big ? 1.25 : 1); this.capsules.push({ a: hip, b: knee.clone(), r: .128 * w }, { a: knee.clone(), b: tgt.clone(), r: .105 * w });
     }
     this.capsules.push({ a: B[pel]!.p.clone(), b: B[this.spine[1]!]!.p.clone(), r: .125 * this.scale * (this.big ? 1.2 : 1) });

@@ -36,7 +36,7 @@ export class App {
   private setMatch(m: Match): void { this.match = m; this.view.setMatch(m); this.acc = 0; this.slow = 0; this.endT = -1; this.tally = { hits: 0, combo: 0, parries: 0, damage: 0 }; this.hud.setup(m.fighters.map(f => f.id) as [FighterId, FighterId], m.training); }
   private live(on: boolean): void { this.hud.el.classList.toggle('show', on); this.controls.el.classList.toggle('live', on); if (!on) { this.lessons.stop(); this.controls.hint(null); } this.controls.clear(); }
   start(h: FighterId, d: Difficulty, training = false): void {
-    this.hero = h; this.level = d; this.scene = 'fight'; this.paused = false; this.setMatch(new Match(h, h === 'kael' ? 'taro' : 'kael', training)); this.ai = training ? null : new Ai(d, this.rnd); this.menus.show(null); this.live(true); if (training) this.lessons.start(); this.sound.music('fight'); this.sound.tension(0); this.fullscreen();
+    this.hero = h; this.level = d; this.scene = 'fight'; this.paused = false; this.setMatch(new Match(h, h === 'kael' ? 'taro' : 'kael', training)); this.view.setMode('intro'); this.ai = training ? null : new Ai(d, this.rnd); this.menus.show(null); this.live(true); if (training) this.lessons.start(); this.sound.music('fight'); this.sound.tension(0); this.fullscreen();
   }
   train(): void { this.start('kael', 'easy', true); }
   /** Phones: hide the browser bars and hold the wide view, where the browser allows it. */

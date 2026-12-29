@@ -74,7 +74,7 @@ export class Fighter {
       this.facing = foe.x >= this.x ? 1 : -1; this.vx = 0;
       if (this.palmPress(i) || this.attackPress(i, fwd, Math.abs(foe.x - this.x))) { /* started a move */ }
       else if (this.take('dash')) { const back = fwd < -0.3; this.set(back ? 'backdash' : 'dash'); this.emit({ type: 'dash', who: this.side, x: this.x }); }
-      else if (this.take('up')) { this.set('jump'); this.vy = RULES.jump_velocity; this.airDir = Math.abs(i.x) > .3 ? Math.sign(i.x) : 0; this.emit({ type: 'jump', who: this.side, x: this.x }); }
+      else if (this.take('up')) { this.set('jump'); this.airDir = Math.abs(i.x) > .3 ? Math.sign(i.x) : 0; }
       else if (i.block) { if (this.state !== 'block') this.set('block'); }
       else if (i.down) { if (this.state !== 'crouch') this.set('crouch'); }
       else if (Math.abs(i.x) > .25) {
@@ -101,6 +101,10 @@ export class Fighter {
     const R = RULES;
     switch (this.state) {
       case 'jump':
+        if (this.grounded) {   // the legs load for a few frames before the feet leave the floor
+          if (Math.abs(i.x) > .3) this.airDir = Math.sign(i.x); if (this.frame < R.jump_start) break;
+          this.vy = R.jump_velocity; this.emit({ type: 'jump', who: this.side, x: this.x });
+        }
         this.vx = this.airDir * .052; if (this.take('attack')) { this.start('air'); this.vx = this.airDir * .052; } break;
       case 'dash': case 'backdash': {
         const back = this.state === 'backdash', n = back ? R.dash.back_frames : R.dash.frames, t = this.frame / n;

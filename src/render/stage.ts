@@ -50,7 +50,7 @@ export class Stage {
     // sky and moon
     t.sky.wrapS = THREE.MirroredRepeatWrapping;
     const sky = put(quad(`uniform sampler2D t; uniform float uTime,uDim; void main(){ vec3 c=texture2D(t,vec2((vUv.x-.5)*2.+.5,vUv.y)).rgb; c=pow(c,vec3(1.45,1.5,1.32))*vec3(.92,.86,1.12); gl_FragColor=vec4(c*mix(.22,1.05,uDim),1.); }`, { t: { value: t.sky }, uTime: this.time, uDim: D }), 1240, 250, 0, 84, -230, -30); (sky.material as THREE.Material).transparent = false;
-    const mx = 0, my = 39, ms = 51;
+    const mx = 0, my = 31, ms = 50;
     put(quad(`uniform float uDim; void main(){ float d=length(vUv-.5)*2.; float g=exp(-d*d*6.5)*.34+exp(-d*3.4)*.16; gl_FragColor=vec4(mix(vec3(1.6,.22,.10),vec3(1.,.66,.50),uDim)*g*(1.-ss(.75,1.,d)),1.); }`, { uDim: D }, THREE.AdditiveBlending), ms * 4, ms * 4, mx, my, -226, -29);
     put(quad(`uniform sampler2D t; uniform float uDim; void main(){ vec4 c=texture2D(t,vUv); gl_FragColor=vec4(mix(c.rgb,vec3(dot(c.rgb,vec3(.3,.6,.1))),.45)*mix(vec3(1.50,.30,.16),vec3(1.30,1.10,.90),uDim),c.a); }`, { t: { value: t.moon }, uDim: D }), ms, ms, mx, my, -225, -28);
     const cloud = (y: number, h: number, sp: number, a: number, z: number, o: number, c: string): void => { put(quad(`uniform sampler2D t; uniform float uTime,uDim; void main(){ float a=texture2D(t,vec2(vUv.x*3.2+uTime*${sp.toFixed(5)},vUv.y)).a; float e=ss(0.,.25,vUv.y)*ss(1.,.7,vUv.y); gl_FragColor=vec4(${c}*mix(.32,1.,uDim),a*e*${a.toFixed(2)}); }`, { t: { value: t.mist }, uTime: this.time, uDim: D }), 1040 * -z / 220, h, 0, y, z, o); };

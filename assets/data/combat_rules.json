@@ -5,7 +5,7 @@
   "gravity": 0.0125, "jump_velocity": 0.170, "energy_max": 400, "energy_segment": 100, "energy_start": 50,
   "energy_on_hit": 0.32, "energy_on_block": 0.14, "energy_on_hurt": 0.24, "energy_on_parry": 55,
   "parry_window": 8, "parry_stagger": 34, "parry_cooldown": 22, "chip_ratio": 0.10,
-  "land_frames": 4, "air_land_frames": 12, "air_reach_down": 0.80, "dash_space": 1.4, "input_buffer": 10, "combo_scaling": 0.85, "combo_scaling_min": 0.45, "heavy_hold_frames": 9, "lunge_distance": 1.95,
+  "jump_start": 4, "land_frames": 4, "air_land_frames": 12, "air_reach_down": 0.80, "dash_space": 1.4, "input_buffer": 10, "combo_scaling": 0.85, "combo_scaling_min": 0.45, "heavy_hold_frames": 9, "lunge_distance": 1.95,
   "dash": { "frames": 20, "speed": 0.135, "back_frames": 22, "back_speed": 0.115, "invulnerable": [3, 11] },
   "hitstop": { "light": 6, "heavy": 11, "block": 5, "parry": 14, "ultimate": 18, "ko": 26 },
   "knockdown_frames": 52, "getup_frames": 26, "getup_invulnerable": 34

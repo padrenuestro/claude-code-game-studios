@@ -26,6 +26,9 @@ export class FighterView {
   /** A blow lands: head and chest snap away from it, then swing back. */
   kick(v: number): void { this.kickV += v * 9; }
   parried(): void { this.parryT = 0; }
+  /** This fighter's cut met a guard: the blade springs back instead of passing through. */
+  bounced(): void { this.bounceAt = this.sim.frame; this.bounceMove = this.sim.move; }
+  private bounceAt = -1; private bounceMove: string | null = null;
 
   /** Which clip, at what time, with what blend-in. */
   private choose(alpha: number, roundWin: boolean): { key: string; blend: number } {
@@ -33,7 +36,11 @@ export class FighterView {
     if (this.parryT < .32 && (s.state === 'idle' || s.state === 'walk' || s.state === 'block')) return st('parry', this.parryT / .32, 3);
     switch (s.state) {
       case 'attack': {
-        const m = s.data!, a = s.span(m.startup), b = a + m.active, r = s.span(m.recovery), t = f <= a ? f / a : f <= b ? 1 + (f - a) / m.active : 2 + (f - b) / r; sample(id, MOVES_CLIPS[id][s.move!], t, out); return { key: 'a:' + s.move, blend: s.move === 'heavy' || s.move === 'ultimate' ? 8 : 4 };
+        const m = s.data!, a = s.span(m.startup), b = a + m.active, r = s.span(m.recovery), t = f <= a ? f / a : f <= b ? 1 + (f - a) / m.active : 2 + (f - b) / r;
+        if (s.move && this.bounceMove === s.move && this.bounceAt >= 0 && s.move !== 'palm' && s.move !== 'air') {
+          const g = f - this.bounceAt; if (g < 0) this.bounceAt = -1; else if (g < BOUNCE) { const u = g / BOUNCE, at = Math.min(1.25, 1 + (this.bounceAt - a) / m.active); sample(id, MOVES_CLIPS[id][s.move], at - (at - .74) * (1 - (1 - u) * (1 - u)), out); return { key: 'a:' + s.move, blend: 3 }; } else { sample(id, MOVES_CLIPS[id][s.move], Math.max(2.45, t), out); return { key: 'b:' + s.move, blend: 11 }; }
+        }
+        sample(id, MOVES_CLIPS[id][s.move!], t, out); return { key: 'a:' + s.move, blend: s.move === 'heavy' || s.move === 'ultimate' ? 8 : 4 };
       }
       case 'walk': return this.walk(alpha);
       case 'crouch': return st('crouch', 0, 7); case 'land': return st('crouch', 0, 3, 'land');
@@ -42,7 +49,7 @@ export class FighterView {
       case 'dash': return st('dash', f / RULES.dash.frames, 3); case 'backdash': return st('backdash', f / RULES.dash.back_frames, 3);
       case 'hitstun': return st(s.lastHurt === 'heavy' ? 'hitHeavy' : s.lastHurt === 'low' ? 'hitLow' : 'hitHigh', f / s.stunTotal, 1, String(s.health));
       case 'crushed': return st('crushed', f / s.stunTotal, 2); case 'stagger': return st('stagger', f / s.stunTotal, 2);
-      case 'jump': return st('jump', THREE.MathUtils.clamp(1 - (s.vy + RULES.jump_velocity) / (2 * RULES.jump_velocity), 0, 1), 4);
+      case 'jump': if (s.grounded) return st('crouch', 0, 3, 'load'); return st('jump', THREE.MathUtils.clamp(1 - (s.vy + RULES.jump_velocity) / (2 * RULES.jump_velocity), 0, 1), 4);
       case 'knockdown': return st(s.lastHurt === 'low' ? 'fallLow' : s.lastHurt === 'heavy' ? 'fallHeavy' : 'fallBack', Math.min(1, f / 30), 2); case 'getup': return st('getup', f / RULES.getup_frames, 3); case 'ko': return st('ko', Math.min(1, f / 40), 2);
       case 'win': return st('win', Math.min(1, f / 90), 14); case 'intro': return st('intro', roundWin ? 1 : Math.min(1, f / 125), 1);
       default: if (id === 'taro' && s.state === 'idle' && s.frame > 55) { const r = st('crane', 0, 20), w = Math.sin(this.time * 1.5); out[OFFSET.p + 1]! += w * .004; out[OFFSET.lf + 2]! += w * .012; out[OFFSET.o + 1]! += Math.sin(this.time * 1.5 - .6) * .012; out[OFFSET.g + 1]! += w * .008; return r; }
@@ -94,6 +101,8 @@ export class FighterView {
 }
 interface Foot { /** world position while planted */ x: number | null; facing: number; from: number; t: number; len: number; h: number }
 const foot = (): Foot => ({ x: null, facing: 0, from: 0, t: 1, len: .12, h: .04 });
+/** Frames a blocked cut takes to spring back. */
+const BOUNCE = 9;
 const PLANTED = new Set(['idle', 'crouch', 'block', 'blockstun', 'attack', 'hitstun', 'crushed', 'stagger', 'land']);
 /** Walk: half a stride, the share of a cycle a foot is in the air, and the ground one cycle covers without sliding (leg lengths). */
 const STRIDE = .25, SWING = .42, CYCLE = 2 * STRIDE / (1 - SWING);
