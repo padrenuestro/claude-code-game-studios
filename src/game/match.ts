@@ -62,21 +62,21 @@ export class Match {
 
   /** Keeps the two apart, inside the terrace and on one screen. */
   private separate(): void {
-    const [p, q] = this.fighters, w = RULES.stage_half_width, min = RULES.body_half_width * 2; const L = p.x <= q.x ? p : q, R = L === p ? q : p;
-    if (Math.abs(p.y - q.y) < .85 && p.state !== 'knockdown' && q.state !== 'knockdown' && p.state !== 'ko' && q.state !== 'ko') { const o = min - (R.x - L.x); if (o > 0) { L.x -= o / 2; R.x += o / 2; } }
+    const [p, q] = this.fighters, w = RULES.stage_half_width, body = RULES.body_half_width * 2, room = (f: Fighter): number => f.state === 'attack' ? f.data!.space : f.state === 'dash' ? RULES.dash_space : body, min = Math.max(body, room(p), room(q)); const L = p.x <= q.x ? p : q, R = L === p ? q : p;
+    if (Math.abs(p.y - q.y) < .85 && p.state !== 'knockdown' && q.state !== 'knockdown' && p.state !== 'ko' && q.state !== 'ko') { const gap = R.x - L.x, o = gap < body ? Math.max(body - gap, Math.min(.05, min - gap)) : Math.min(.05, min - gap); if (o > 0) { L.x -= o / 2; R.x += o / 2; } }
     if (R.x - L.x > RULES.max_separation) { const o = R.x - L.x - RULES.max_separation; if (Math.abs(L.vx) > Math.abs(R.vx)) L.x += o; else R.x -= o; }
     for (const f of [L, R]) f.x = Math.max(-w, Math.min(w, f.x));
-    if (Math.abs(p.y - q.y) < .85 && R.x - L.x < min && p.state !== 'knockdown' && q.state !== 'knockdown') { if (L.x <= -w) R.x = Math.max(R.x, L.x + min); else if (R.x >= w) L.x = Math.min(L.x, R.x - min); }
+    if (Math.abs(p.y - q.y) < .85 && R.x - L.x < body && p.state !== 'knockdown' && q.state !== 'knockdown') { if (L.x <= -w) R.x = Math.max(R.x, L.x + body); else if (R.x >= w) L.x = Math.min(L.x, R.x - body); }
   }
 
   private resolve(a: Fighter, d: Fighter): void {
     const m = a.data, id = a.move; if (!m || !id || a.hitDone || a.state !== 'attack') return;
     if (m.kind === 'wave') { if (a.frame === a.span(m.startup) + 1) { this.waves.push({ who: a.side, x: a.x + a.facing * .7, y: 1.05, dir: a.facing, life: 110 }); a.hitDone = true; this.queue.push({ type: 'wave', who: a.side, x: a.x, y: 1.05 }); } return; }
     if (!a.isActive) return;
-    const dist = (d.x - a.x) * a.facing, reach = m.reach + a.stats.reach_bonus + RULES.body_half_width * .5;
+    const dist = (d.x - a.x) * a.facing, reach = m.reach + a.stats.reach_bonus + .25;
     if (dist < -.25 || dist > reach) return;
     if (!m.low && !m.air && m.kind === 'strike' && d.low && m.weight === 'light') return;        // ducked under
-    if (m.low && d.y > .35) return; if (!m.air && d.y > 1.15) return; if (m.air && a.y - d.y > 1.35) return;
+    if (m.low && d.y > .35) return; if (!m.air && d.y > 1.15) return; if (m.air && a.y - d.y > RULES.air_reach_down) return;
     this.connect(a, d, m, id, a.x + a.facing * Math.min(dist * .62 + .25, dist));
   }
 
@@ -98,9 +98,9 @@ export class Match {
     if (guard) this.queue.push({ type: 'crush', who: d.side, move: id, x, y }); this.queue.push({ type: 'hit', who: a.side, move: id, damage: dmg, combo: a.combo, x, y, counter });
     if (d.health <= 0 && !this.training) { d.launch(dir * .075, .085, 'ko'); this.hitstop = R.hitstop.ko; return; }
     if (d.health <= 0) d.health = 1;
-    if (m.knockdown || !d.grounded) d.launch(dir * (id === 'low' ? .035 : .080), id === 'low' ? .055 : id === 'ultimate' ? .13 : .085);
+    if (m.knockdown || !d.grounded) d.launch(dir * (id === 'low' ? .035 : id === 'ultimate' ? .125 : .092), id === 'low' ? .055 : id === 'ultimate' ? .13 : .085);
     else d.stunned(guard ? 'crushed' : 'hitstun', m.hitstun + (counter ? 5 : 0), dir * m.push);
-    this.hitstop = heavy ? R.hitstop.heavy : R.hitstop.light;
+    this.hitstop = id === 'ultimate' ? R.hitstop.ultimate : heavy ? R.hitstop.heavy : R.hitstop.light;
   }
 
   private moveWaves(): void {

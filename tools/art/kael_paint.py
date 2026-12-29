@@ -46,18 +46,18 @@ def paint(b, parts, T, mask, pid, keys, ao, S):
     c = mix(c, hexc('a8604f'), lips * .75); rr = .52 + .1 * f1 - .12 * lips
     for s, ec in ((1, EC[0]), (-1, EC[1])):
         dx = (P[:, 0] - ec[0]) * s; dz = P[:, 2] - ec[2]; front = (P[:, 1] < ec[1] + .02) & hd
-        sh = np.exp(-(dx / .021) ** 2 - ((dz - .006) / .012) ** 2) * front; c = mix(c, c * [.52, .38, .38], np.clip(sh * .75, 0, 1))
+        sh = np.exp(-(dx / .021) ** 2 - ((dz - .006) / .012) ** 2) * front; c = mix(c, c * [.52, .38, .38], np.clip(sh * .95, 0, 1))
         # brow: tapered stroke rising outward then falling
-        t = (dx + .016) / .046; cz = .0135 + .0115 * np.clip(t, 0, 1) ** .9 - .012 * np.clip(t - .7, 0, 1); wd = .0046 * (1 - np.clip(t, 0, 1) ** 3) * sm(-.08, .12, t) ; hairs = .88 + .12 * np.sin((dx * 1.0 - dz * .8) * 2600)
-        br = sm(1.25, .6, abs(dz - cz) / np.maximum(wd, 1e-5)) * (t > -.08) * (t < 1) * front; c = mix(c, hexc('454a5a') * hairs[:, None], np.clip(br * .95, 0, 1)); rr = lerp(rr, .8, br)
+        t = (dx + .016) / .046; cz = .0135 + .0115 * np.clip(t, 0, 1) ** .9 - .012 * np.clip(t - .7, 0, 1); wd = .0062 * (1 - np.clip(t, 0, 1) ** 3) * sm(-.08, .12, t) ; hairs = .88 + .12 * np.sin((dx * 1.0 - dz * .8) * 2600)
+        br = sm(1.25, .6, abs(dz - cz) / np.maximum(wd, 1e-5)) * (t > -.08) * (t < 1) * front; c = mix(c, hexc('33343f') * hairs[:, None], np.clip(br * .95, 0, 1)); rr = lerp(rr, .8, br)
     nails = sample(im('fingernails'), U[:, 0], U[:, 1]); c = mix(c, hexc('e2b59c'), nails * .7); H[q] = (fbm(P * 420, 2) - .5) * .0004; C[q] = c; R[q] = rr
     # eyes
-    q = is_('eyes'); P = p[q]; ec = np.where(P[:, :1] > 0, EC[0], EC[1]); d = P - ec; rad = np.linalg.norm(d, axis=1).mean(); r = np.sqrt(d[:, 0] ** 2 + d[:, 2] ** 2) / rad; fr = d[:, 1] < 0; a = np.arctan2(d[:, 2], d[:, 0]); c = np.tile(hexc('e9e6e4'), (len(P), 1)); c = mix(c, hexc('c79a94'), sm(.6, 1.05, r) * .5)
-    ir = mix(hexc('2c6fd6'), hexc('9fd2ff'), (.5 + .5 * np.sin(a * 23)) * .4 + .3 * sm(.1, -.3, d[:, 2] / rad)); c = mix(c, ir, sm(.55, .50, r) * fr); c = mix(c, hexc('0a1430'), sm(.42, .52, r) * sm(.60, .53, r) * fr); c = mix(c, hexc('04050a'), sm(.25, .21, r) * fr); gl = np.exp(-(((d[:, 0] / rad + .17) / .10) ** 2 + ((d[:, 2] / rad - .20) / .10) ** 2)); c = mix(c, [1, 1, 1], np.clip(gl * 1.4, 0, 1) * fr); C[q] = c; R[q] = .12
+    q = is_('eyes'); P = p[q]; ec = np.where(P[:, :1] > 0, EC[0], EC[1]); d = P - ec; rad = np.linalg.norm(d, axis=1).mean(); r = np.sqrt(d[:, 0] ** 2 + d[:, 2] ** 2) / rad; fr = d[:, 1] < 0; a = np.arctan2(d[:, 2], d[:, 0]); c = np.tile(hexc('b9b4b2'), (len(P), 1)); c = mix(c, hexc('c79a94'), sm(.6, 1.05, r) * .5)
+    ir = mix(hexc('1f4f9c'), hexc('5f9fdc'), (.5 + .5 * np.sin(a * 23)) * .4 + .3 * sm(.1, -.3, d[:, 2] / rad)); c = mix(c, ir, sm(.55, .50, r) * fr); c = mix(c, hexc('0a1430'), sm(.42, .52, r) * sm(.60, .53, r) * fr); c = mix(c, hexc('04050a'), sm(.25, .21, r) * fr); gl = np.exp(-(((d[:, 0] / rad + .17) / .10) ** 2 + ((d[:, 2] / rad - .20) / .10) ** 2)); c = mix(c, [1, 1, 1], np.clip(gl * .8, 0, 1) * fr); C[q] = c; R[q] = .3
     q = is_('lashes'); C[q] = hexc('15141b'); R[q] = .8
     # cloth base with weave and a slow dye variation
     def cloth(q, col, rough=.82, weave=.00012, dye=.35):
-        P = p[q]; U = uv[q]; f = fbm(P * [14, 14, 9]); g = fbm(P * [90, 90, 40], 2); C[q] = mix(col * .72, col * 1.35, f) * (.9 + .2 * g[:, None]); R[q] = rough - .1 * g; w = np.sin(P[:, 2] * 5200) * np.sin((P[:, 0] + P[:, 1]) * 5200); H[q] = w * weave + (fbm(P * [38, 38, 16], 3) - .5) * .0030
+        P = p[q]; U = uv[q]; f = fbm(P * [14, 14, 9]); g = fbm(P * [90, 90, 40], 2); C[q] = mix(col * .72, col * 1.35, f) * (.9 + .2 * g[:, None]); R[q] = rough - .1 * g; w = np.sin(P[:, 2] * 5200) * np.sin((P[:, 0] + P[:, 1]) * 5200); H[q] = w * weave + (fbm(P * [38, 38, 16], 3) - .5) * .0036 + (1 - abs(2 * fbm(P * [22, 22, 7] + 3.1, 2) - 1)) ** 4 * .0040
     def thread(q, m, col=SIL, k=1.):
         """Raised metallic embroidery."""
         m = np.clip(m, 0, 1) * k; C[q] = mix(C[q], col, m); R[q] = lerp(R[q], .34, m); M[q] = lerp(M[q], .75, m); H[q] += m * .0011
@@ -79,8 +79,8 @@ def paint(b, parts, T, mask, pid, keys, ao, S):
     q = is_('shins'); metal(q); U = uv[q]; engrave(q, sample(met, np.mod(U[:, 0] * .5 + .02, 1), U[:, 1]) * (U[:, 1] < .74)); engrave(q, sm(.02, .008, abs(U[:, 1] - .76)))
     q = is_('clasp'); metal(q, hexc('dfe4f0')); q = is_('boots', 'shoes'); cloth(q, hexc('232430'), .5, .00006); P = p[q]; q = is_('soles'); C[q] = hexc('14151b'); R[q] = .7; P = p[q]; thread(q, sm(.004, .002, abs(P[:, 2] - .024)) * .5)
     # hair: root-to-tip gradient with strand streaks
-    q = is_('hair'); U = uv[q]; P = p[q]; st = fbm(np.stack([U[:, 0] * 260, U[:, 1] * 1.5, U[:, 0] * 0], 1), 3); t = U[:, 1]; fine = .5 + .5 * np.sin(U[:, 0] * 620 + st * 9); c = mix(hexc('4d5268'), hexc('c9cede'), np.clip(sm(.0, .8, t) * .62 + st * .75 + (fine - .5) * .38 - .22, 0, 1)); C[q] = c; R[q] = .42 + .2 * st; H[q] = (st - .5) * .0022
-    q = is_('cap'); C[q] = hexc('565c72'); R[q] = .8
+    q = is_('hair'); U = uv[q]; P = p[q]; st = fbm(np.stack([U[:, 0] * 260, U[:, 1] * 1.5, U[:, 0] * 0], 1), 3); t = U[:, 1]; fine = .5 + .5 * np.sin(U[:, 0] * 620 + st * 9); c = mix(hexc('5b6076'), hexc('d9dce6'), np.clip(sm(.0, .7, t) * .60 + st * .80 + (fine - .5) * .30 - .18, 0, 1)); C[q] = c; R[q] = .42 + .2 * st; H[q] = (st - .5) * .0022
+    q = is_('cap'); C[q] = hexc('6a7086'); R[q] = .8
     # occlusion both darkens and saturates crevices, as in the painted target
     k = np.clip(ao, 0, 1)[..., None]; shade = .28 + .72 * k ** 1.15; C *= np.where(is_('eyes')[..., None], .55 + .45 * k, shade); edge = np.clip(ao - gaussian_filter(np.where(mask > 0, ao, .8), 5), 0, .3)[..., None]; C *= 1 + edge * 1.2
     return C, R, M, H

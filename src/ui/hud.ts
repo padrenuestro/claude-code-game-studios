@@ -11,7 +11,7 @@ export class Hud {
   constructor() {
     const side = (s: string): string => `<div class="side ${s}"><div class="portrait"><i></i><img alt=""></div><div class="info"><div class="name"></div><div class="pips"><i></i><i></i></div></div><div class="bar"><div class="track"><div class="lag"></div><div class="fill"></div></div></div></div>`;
     const en = (s: string): string => `<div class="energy ${s}"><div class="seg">${'<i><b></b></i>'.repeat(4)}</div></div>`, fb = (s: string): string => `<div class="feedback ${s}"><div class="combo"></div><div class="note"></div></div>`;
-    this.el.className = 'hud'; this.el.innerHTML = `${side('left')}<div class="clock"><div class="hex"><span></span></div><button class="pause-btn">${ICON.pause}</button></div>${side('right')}<div class="meters">${en('left')}<div class="gem"></div>${en('right')}</div>${fb('left')}${fb('right')}<div class="call" role="status"></div>`;
+    this.el.className = 'hud'; this.el.innerHTML = `${side('left')}<div class="clock"><div class="hex"><span></span></div><button class="pause-btn"><i>${ICON.pause}</i></button></div>${side('right')}<div class="meters">${en('left')}<div class="gem"></div>${en('right')}</div>${fb('left')}${fb('right')}<div class="call" role="status"></div>`;
     const q = (s: string): HTMLElement[] => [...this.el.querySelectorAll<HTMLElement>(s)]; this.side = q('.side'); this.fill = q('.fill'); this.lag = q('.lag'); this.pips = q('.pips i'); this.energy = q('.seg b'); this.timer = q('.hex span')[0]!; this.call = q('.call')[0]!; this.combo = q('.combo'); this.note = q('.note'); q('.pause-btn')[0]!.addEventListener('click', () => this.onPause());
   }
   setup(ids: [FighterId, FighterId], training: boolean): void {

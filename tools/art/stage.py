@@ -45,17 +45,17 @@ def pagoda(tiers, w, d, th, base=.25):
 def emis(name, col, st): m = bl.mat(name, (0, 0, 0), 1, 0, col, st); return m
 
 def far(out):
-    bl.reset(); s = bl.setup_cycles(48); s.render.film_transparent = True; s.view_settings.view_transform = 'Standard'
+    bl.reset(); s = bl.setup_cycles(32); s.render.film_transparent = True; s.view_settings.view_transform = 'Standard'
     w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; bg = next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND'); bg.inputs[0].default_value = (.16, .12, .34, 1); bg.inputs[1].default_value = .55
     def sun(rot, e, c, ang=.05): l = bpy.data.lights.new('s', 'SUN'); l.energy = e; l.color = c; l.angle = ang; o = bpy.data.objects.new('s', l); o.rotation_euler = rot; s.collection.objects.link(o)
-    sun((math.radians(-62), 0, 0), 2.6, (1, .80, .74)); sun((math.radians(58), 0, math.radians(35)), .55, (.55, .5, 1), .4)
+    sun((math.radians(-62), 0, 0), 2.6, (1, .80, .74)); sun((math.radians(58), 0, math.radians(35)), 1.7, (.62, .56, 1), .4); sun((math.radians(70), 0, math.radians(-50)), .7, (1, .62, .62), .4)
     def foggy(m, near, farr, col, zf=None):
         """Aerial perspective: blend to fog colour with distance and towards the valley floor."""
-        nt = m.node_tree; o = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'); src = o.inputs[0].links[0].from_socket; e = nt.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (*col, 1); mx = nt.nodes.new('ShaderNodeMixShader'); cd = nt.nodes.new('ShaderNodeCameraData'); mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs[1].default_value = near; mr.inputs[2].default_value = farr; mr.inputs[3].default_value = 0; mr.inputs[4].default_value = .72; nt.links.new(cd.outputs['View Distance'], mr.inputs[0]); f = mr.outputs[0]
+        nt = m.node_tree; o = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'); src = o.inputs[0].links[0].from_socket; e = nt.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (*col, 1); mx = nt.nodes.new('ShaderNodeMixShader'); cd = nt.nodes.new('ShaderNodeCameraData'); mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs[1].default_value = near; mr.inputs[2].default_value = farr; mr.inputs[3].default_value = 0; mr.inputs[4].default_value = .60; nt.links.new(cd.outputs['View Distance'], mr.inputs[0]); f = mr.outputs[0]
         if zf: g = nt.nodes.new('ShaderNodeNewGeometry'); sp = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(g.outputs['Position'], sp.inputs[0]); m2 = nt.nodes.new('ShaderNodeMapRange'); m2.inputs[1].default_value = zf[1]; m2.inputs[2].default_value = zf[0]; m2.inputs[3].default_value = 0; m2.inputs[4].default_value = 1; nt.links.new(sp.outputs[2], m2.inputs[0]); mm = nt.nodes.new('ShaderNodeMath'); mm.operation = 'MAXIMUM'; nt.links.new(f, mm.inputs[0]); nt.links.new(m2.outputs[0], mm.inputs[1]); f = mm.outputs[0]
         nt.links.new(f, mx.inputs[0]); nt.links.new(src, mx.inputs[1]); nt.links.new(e.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], o.inputs[0]); return m
     fog = (.27, .19, .46); F = lambda m: foggy(m, 48, 250, fog, (-7.5, 1.5))
-    M = dict(rock=F(bl.mat('rock', (.15, .145, .21), .9)), tree=F(bl.mat('tree', (.035, .075, .075), .9)), pink=F(bl.mat('pink', (.55, .16, .30), .9)), roof=F(bl.mat('roof', (.06, .055, .11), .55)), wall=F(bl.mat('wall', (.20, .075, .05), .8)), stone=F(bl.mat('stone', (.22, .2, .25), .9)), lit=emis('lit', (1., .42, .10), 1.9))
+    M = dict(rock=F(bl.mat('rock', (.15, .145, .21), .9)), tree=F(bl.mat('tree', (.035, .075, .075), .9)), pink=F(bl.mat('pink', (.70, .28, .42), .9)), roof=F(bl.mat('roof', (.085, .07, .13), 1.0)), wall=F(bl.mat('wall', (.20, .075, .05), .8)), stone=F(bl.mat('stone', (.22, .2, .25), .9)), lit=emis('lit', (1., .42, .10), 1.9))
     layers = {'far': [], 'mid': [], 'near': []}; cur = [None]
     def add(name, vf, mat, sm_=True): ob = bl.mesh(name, *vf, mats=[M[mat]], smooth=sm_); layers[cur[0]].append(ob); return ob
     def island(cx, cy, r, h, seed, z0=-9, trees=300, flat=.42):
@@ -72,7 +72,7 @@ def far(out):
         for i in idx:
             if len(T) + len(Pk) > trees: break
             if v[i, 2] < z0 * .35 or (N[i, 2] < .25 and rng.random() < .72): continue
-            sz = r * rng.uniform(.020, .046); b = blob(v[i] + [0, 0, sz * .5], sz); (Pk if rng.random() < .06 else T).append(b)
+            sz = r * rng.uniform(.020, .046); b = blob(v[i] + [0, 0, sz * .5], sz); (Pk if rng.random() < .13 else T).append(b)
         add('trees', join(T), 'tree', True)
         if Pk: add('pink', join(Pk), 'pink', False)
         return h + .16 * r * (1 - flat)
@@ -99,7 +99,7 @@ def far(out):
     island(37, 66, 11.5, 11.0, 14, trees=900); temple(35.4, 60, 12.0, 2.5, 2, 1.5, -.3); temple(28.5, 61, 8.6, 1.2, 1, 1.3, -.2)
     cur[0] = 'near'
     island(-22, 40, 6.5, -.6, 21, trees=900); island(27, 43, 6.0, -2.2, 23, trees=800); island(-38, 46, 9, 3.2, 24, trees=700)
-    cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); s.collection.objects.link(cam); s.camera = cam; cam.location = (0, -6.4, 1.5); cam.rotation_euler = (math.pi / 2, 0, 0); cam.data.angle = 2 * math.atan(FARW); s.render.resolution_x = 2048; s.render.resolution_y = 768; cam.data.clip_end = 1000; cam.data.shift_y = FARS
+    cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); s.collection.objects.link(cam); s.camera = cam; cam.location = (0, -6.4, 1.5); cam.rotation_euler = (math.pi / 2, 0, 0); cam.data.angle = 2 * math.atan(FARW); s.render.resolution_x = 2560; s.render.resolution_y = 960; cam.data.clip_end = 1000; cam.data.shift_y = FARS
     s.render.image_settings.color_mode = 'RGBA'
     for k in layers:
         for q, obs in layers.items():

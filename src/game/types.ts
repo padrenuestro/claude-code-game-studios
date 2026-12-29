@@ -11,7 +11,7 @@ export type Difficulty = 'easy' | 'normal' | 'hard';
 /** One attack's frame data, as read from combat_moves.json. */
 export interface Move {
   kind: string; startup: number; active: number; recovery: number; damage: number; hitstun: number; blockstun: number;
-  push: number; reach: number; step: number; weight: string; cancel: string[];
+  push: number; reach: number; space: number; step: number; weight: string; cancel: string[];
   low?: boolean; air?: boolean; knockdown?: boolean; cost?: number; projectile_speed?: number;
 }
 export type Rules = typeof rulesJson;
@@ -28,7 +28,7 @@ export interface Input { x: number; up: boolean; down: boolean; attack: boolean;
 export const NO_INPUT: Input = { x: 0, up: false, down: false, attack: false, palm: false, block: false, dash: false };
 
 /** Fighter states. Transitions live in fighter.ts (see the table there). */
-export type State = 'idle' | 'walk' | 'crouch' | 'jump' | 'dash' | 'backdash' | 'attack' | 'block' | 'blockstun' | 'hitstun' | 'crushed' | 'stagger' | 'knockdown' | 'getup' | 'ko' | 'win' | 'intro';
+export type State = 'idle' | 'walk' | 'crouch' | 'jump' | 'dash' | 'backdash' | 'attack' | 'block' | 'blockstun' | 'hitstun' | 'crushed' | 'stagger' | 'knockdown' | 'getup' | 'land' | 'ko' | 'win' | 'intro';
 
 /** Things that happened in a frame; the renderer, HUD and audio listen to these. */
 export type GameEvent =

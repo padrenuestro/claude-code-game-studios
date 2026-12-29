@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "_doc": "reaction: frames before it answers what it sees. block, parry, punish: chance per threat. aggression: chance per decision to go in. mistakes: chance to freeze for a decision.",
-  "easy": { "reaction": 26, "block": 0.30, "parry": 0.02, "punish": 0.25, "aggression": 0.38, "combo": 0.30, "mistakes": 0.30, "special": 0.25 },
-  "normal": { "reaction": 17, "block": 0.55, "parry": 0.10, "punish": 0.55, "aggression": 0.55, "combo": 0.65, "mistakes": 0.12, "special": 0.55 },
-  "hard": { "reaction": 11, "block": 0.76, "parry": 0.26, "punish": 0.85, "aggression": 0.70, "combo": 0.92, "mistakes": 0.03, "special": 0.85 }
+  "_doc": "reaction: frames before it answers what it sees. block, parry, punish: chance per threat. aggression: chance per decision to go in. mistakes: chance to freeze for a decision. adapt: how much each repeat of a move raises the guard against it. anti_air: chance to answer a jump.",
+  "easy": { "reaction": 26, "block": 0.30, "parry": 0.02, "punish": 0.25, "aggression": 0.38, "combo": 0.30, "mistakes": 0.30, "special": 0.25, "adapt": 0.02, "anti_air": 0.15 },
+  "normal": { "reaction": 17, "block": 0.55, "parry": 0.10, "punish": 0.55, "aggression": 0.55, "combo": 0.65, "mistakes": 0.12, "special": 0.55, "adapt": 0.09, "anti_air": 0.45 },
+  "hard": { "reaction": 11, "block": 0.76, "parry": 0.26, "punish": 0.85, "aggression": 0.70, "combo": 0.92, "mistakes": 0.03, "special": 0.85, "adapt": 0.16, "anti_air": 0.8 }
 }

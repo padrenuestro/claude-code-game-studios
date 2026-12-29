@@ -2,7 +2,7 @@
 //
 // Transitions:
 //   idle/walk/crouch -> jump | dash | backdash | attack | block
-//   attack -> attack (cancel window after contact) | idle ; dash -> attack(lunge) | idle ; jump -> attack(air) | idle
+//   attack -> attack (cancel window after contact) | idle ; dash -> attack(lunge) | idle ; jump -> attack(air) | land ; attack(air) -> land -> idle
 //   any vulnerable state -> hitstun | blockstun | crushed | knockdown | ko ; attack -> stagger (was parried)
 //   knockdown -> getup -> idle ; hitstun/blockstun/crushed/stagger -> idle
 import { MOVES, ROSTER, RULES, NO_INPUT, type FighterId, type GameEvent, type Input, type Move, type MoveId, type State, type Stats } from './types';
@@ -18,7 +18,7 @@ export class Fighter {
   /** Hits landed by this fighter without the other recovering. */
   combo = 0; walkDir = 0; airDir = 0; parryTimer = 0; parryCooldown = 0; lastHurt: 'high' | 'low' | 'heavy' = 'high'; stunTotal = 1;
   private buffer: Record<Button, number> = { attack: 0, palm: 0, dash: 0, up: 0 };
-  private prev: Input = NO_INPUT; private held = 0; private stepAcc = 0;
+  private prev: Input = NO_INPUT; private held = 0; private stepAcc = 0; /** frames the current landing takes */ landing = 0;
 
   constructor(readonly id: FighterId, readonly side: 0 | 1, private readonly emit: (e: GameEvent) => void) {
     this.stats = ROSTER[id]; this.health = this.stats.health;
@@ -107,18 +107,19 @@ export class Fighter {
         this.vx = (back ? -R.dash.back_speed : R.dash.speed) * this.facing * Math.max(0, 1 - t * t); this.invulnerable = back && this.frame >= R.dash.invulnerable[0]! && this.frame <= R.dash.invulnerable[1]! ? 1 : this.invulnerable;
         if (!back && this.frame > 3 && this.take('attack')) this.start('lunge'); else if (!back && this.frame > 5 && this.buffer.palm > 0) this.palmPress(i); else if (this.frame >= n) this.set('idle'); break;
       }
-      case 'attack': this.stepAttack(i, fwd); break;
+      case 'attack': this.stepAttack(i); break;
       case 'hitstun': case 'blockstun': case 'crushed': case 'stagger':
         this.vx *= .86; if (--this.stun <= 0 && this.grounded) this.set('idle'); break;
       case 'knockdown': this.vx *= this.grounded ? .88 : 1; if (this.grounded && this.frame >= R.knockdown_frames) { this.set('getup'); this.invulnerable = R.getup_invulnerable; } break;
+      case 'land': this.vx *= .6; if (this.frame >= this.landing) this.set('idle'); break;
       case 'getup': this.vx = 0; if (this.frame >= R.getup_frames) this.set('idle'); break;
       default: this.vx *= .88;
     }
   }
 
-  private stepAttack(i: Input, fwd: number): void {
+  private stepAttack(i: Input): void {
     const m = this.data!, id = this.move!, s = this.span(m.startup), end = s + m.active + this.span(m.recovery);
-    if (id === 'air') { if (this.grounded && this.frame > 2) this.set('idle'); return; }
+    if (id === 'air') return;
     // holding the button turns an opening light cut into the heavy one
     if (id === 'light1' && this.held >= RULES.heavy_hold_frames && this.frame <= s && !this.hitDone) { this.move = 'heavy'; return; }
     const from = Math.max(1, s - 5); this.vx = this.frame >= from && this.frame <= s + m.active ? m.step * this.facing * this.stats.speed_scale : this.vx * .72;
@@ -129,7 +130,7 @@ export class Fighter {
         if (can(want)) { this.buffer.palm = 0; if (this.start(want)) return; }
       }
       if (this.buffer.attack > 0) {
-        const want: MoveId | null = fwd > .55 && can('heavy') && id !== 'light1' ? 'heavy' : can('light2') ? 'light2' : can('light3') ? 'light3' : null;
+        const want: MoveId | null = can('light2') ? 'light2' : can('light3') ? 'light3' : null;
         if (want && this.frame > s + m.active) { this.buffer.attack = 0; this.start(want); return; }
       }
     } else if (this.frame > s + m.active + 3 && this.buffer.attack > 0 && (id === 'light1' || id === 'light2')) {
@@ -140,7 +141,7 @@ export class Fighter {
 
   private landed(): void {
     this.y = 0; this.vy = 0; this.emit({ type: this.state === 'knockdown' || this.state === 'ko' ? 'fall' : 'land', who: this.side, x: this.x });
-    if (this.state === 'jump' || (this.state === 'attack' && this.move === 'air')) { this.set('idle'); this.vx = 0; }
+    if (this.state === 'jump' || (this.state === 'attack' && this.move === 'air')) { this.landing = this.state === 'attack' ? RULES.air_land_frames : RULES.land_frames; this.set('land'); this.vx = 0; }
   }
 
   /** Puts the fighter into a stun state for n frames, sliding away with speed push. */

@@ -1,5 +1,5 @@
 {
   "schema_version": 1,
   "kael": { "health": 1000, "walk_forward": 0.040, "walk_back": 0.031, "damage_scale": 1.0, "reach_bonus": 0.0, "push_resist": 1.0, "speed_scale": 1.0, "scale": 1.08, "blade_length": 1.02, "color": "#4fc3ff", "color_deep": "#2f5bff" },
-  "taro": { "health": 1120, "walk_forward": 0.033, "walk_back": 0.027, "damage_scale": 1.05, "reach_bonus": 0.04, "push_resist": 0.82, "speed_scale": 0.95, "scale": 1.20, "blade_length": 0.90, "color": "#5dff8f", "color_deep": "#0fae6c" }
+  "taro": { "health": 1060, "walk_forward": 0.033, "walk_back": 0.027, "damage_scale": 1.02, "reach_bonus": 0.02, "push_resist": 0.82, "speed_scale": 0.95, "scale": 1.20, "blade_length": 0.90, "color": "#5dff8f", "color_deep": "#0fae6c" }
 }

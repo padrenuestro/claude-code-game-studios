@@ -16,15 +16,15 @@ const PROFILE: Record<FighterId, Profile> = {
 
 const energyVert = `varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ vUv=uv; vec4 p=modelViewMatrix*vec4(position,1.); vV=-p.xyz; vN=normalMatrix*normal; gl_Position=projectionMatrix*p; }`;
 // uv.x along the blade, uv.y 0 at the spine .. 1 at the cutting edge
-const energyFrag = `precision highp float; varying vec2 vUv; varying vec3 vN; varying vec3 vV; uniform vec3 uCol,uDeep; uniform float uTime,uOn,uPow,uKind; uniform sampler2D uNoise;
+const energyFrag = `precision highp float; float ss(float a,float b,float x){ float t=clamp((x-a)/(b-a),0.,1.); return t*t*(3.-2.*t); } varying vec2 vUv; varying vec3 vN; varying vec3 vV; uniform vec3 uCol,uDeep; uniform float uTime,uOn,uPow,uKind; uniform sampler2D uNoise;
 void main(){ float e=vUv.y; vec3 n1=texture2D(uNoise,vec2(vUv.x*1.3-uTime*.55,e*.35+uTime*.05)).rgb; vec3 n2=texture2D(uNoise,vec2(vUv.x*2.7-uTime*1.1,e*.6)).rgb;
- float edge=smoothstep(.62,1.,e+.10*(n2.r-.5)); float body=.35+.65*n1.g; float veins=mix(smoothstep(.10,.0,abs(fract(vUv.x*9.+e*2.2-uTime*.7)-.5)-.36),smoothstep(.07,.0,abs(fract(e*3.+n1.r*.6)-.5)),uKind);
+ float edge=ss(.62,1.,e+.10*(n2.r-.5)); float body=.35+.65*n1.g; float veins=mix(ss(.10,.0,abs(fract(vUv.x*9.+e*2.2-uTime*.7)-.5)-.36),ss(.07,.0,abs(fract(e*3.+n1.r*.6)-.5)),uKind);
  vec3 c=mix(uDeep*1.1,uCol*1.5,body*.6+.4*e)+uCol*veins*.9+mix(uCol,vec3(1.),.72)*edge*3.4; float fr=pow(1.-abs(dot(normalize(vN),normalize(vV))),2.); c+=uCol*fr*.8;
- float diss=n2.g*.35+vUv.x*.9; float a=smoothstep(diss-.06,diss,uOn*1.35); c+=uCol*4.*smoothstep(.10,.0,abs(diss-uOn*1.35))*step(uOn,.99); if(a<.05) discard; gl_FragColor=vec4(c*uPow,a); }`;
+ float diss=n2.g*.35+vUv.x*.9; float a=ss(diss-.06,diss,uOn*1.35); c+=uCol*4.*ss(.10,.0,abs(diss-uOn*1.35))*step(uOn,.99); if(a<.05) discard; gl_FragColor=vec4(c*uPow,a); }`;
 const haloVert = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
-const haloFrag = `precision highp float; varying vec2 vUv; uniform vec3 uCol; uniform float uOn,uPow; void main(){ float y=abs(vUv.y*2.-1.); float g=exp(-y*y*7.)*(1.-y*y)*smoothstep(0.,.10,vUv.x)*smoothstep(1.,.86,vUv.x); gl_FragColor=vec4(uCol*g*.42*uPow*uOn,1.); }`;
+const haloFrag = `precision highp float; float ss(float a,float b,float x){ float t=clamp((x-a)/(b-a),0.,1.); return t*t*(3.-2.*t); } varying vec2 vUv; uniform vec3 uCol; uniform float uOn,uPow; void main(){ float y=abs(vUv.y*2.-1.); float g=exp(-y*y*7.)*(1.-y*y)*ss(0.,.10,vUv.x)*ss(1.,.86,vUv.x); gl_FragColor=vec4(uCol*g*.42*uPow*uOn,1.); }`;
 const trailVert = `attribute float aAge; attribute float aSide; varying float vA; varying float vS; void main(){ vA=aAge; vS=aSide; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`;
-const trailFrag = `precision highp float; varying float vA; varying float vS; uniform vec3 uCol,uDeep; uniform float uPow; uniform sampler2D uNoise; void main(){ float k=1.-vA; float n=texture2D(uNoise,vec2(vA*1.4,vS*.9)).r; float lead=pow(vS,3.5); float a=k*k*smoothstep(1.,.80,k+.0)*(.02+.60*lead+.22*vS*vS*smoothstep(.35,.75,n))+pow(k,8.)*.25*vS*vS; float tip=smoothstep(.93,1.,vS)*k; vec3 c=mix(uDeep,uCol,k*.6+.4*lead)*a*1.9+vec3(1.)*pow(k,5.)*lead*.9+uCol*tip*.8; gl_FragColor=vec4(c*uPow,1.); }`;
+const trailFrag = `precision highp float; float ss(float a,float b,float x){ float t=clamp((x-a)/(b-a),0.,1.); return t*t*(3.-2.*t); } varying float vA; varying float vS; uniform vec3 uCol,uDeep; uniform float uPow; uniform sampler2D uNoise; void main(){ float k=1.-clamp(vA,0.,1.), v=clamp(vS,0.,1.); float n=texture2D(uNoise,vec2(k*1.4,v*.9)).r; float lead=v*v*v; float a=k*k*ss(1.,.80,k+.0)*(.70*lead+.26*v*v*ss(.35,.75,n))*ss(0.,.35,v)+pow(k,8.)*.22*v*v; float tip=ss(.90,.97,v)*ss(1.,.975,v)*k*k; vec3 c=mix(uDeep,uCol,k*.6+.4*lead)*a*1.9+vec3(1.)*pow(k,5.)*lead*.9+uCol*tip*.8; gl_FragColor=vec4(c*uPow,1.); }`;
 
 function strip(p: Profile, len: number, part: 'spine' | 'energy'): THREE.BufferGeometry {
   const n = 40, pos: number[] = [], uv: number[] = [], idx: number[] = [];
@@ -41,9 +41,9 @@ function lathe(pts: [number, number][], seg = 12): THREE.BufferGeometry { return
 export class Blade {
   /** In world space, not under the fighter's mirrored group. */
   readonly group = new THREE.Group(); readonly trail: THREE.Mesh; readonly light: THREE.PointLight; readonly base = new V(); readonly tip = new V();
-  private readonly uni: Record<string, THREE.IUniform>; private readonly halo: THREE.Mesh; private readonly hist: { b: THREE.Vector3; t: THREE.Vector3; time: number }[] = []; private roll = 0; private readonly prevTip = new V(); private started = false;
+  private readonly uni: Record<string, THREE.IUniform>; private readonly halo: THREE.Mesh; private readonly hist: { b: THREE.Vector3; t: THREE.Vector3; time: number }[] = []; private roll = 0; private goal = 0; private readonly prevTip = new V(); private started = false;
   /** 0 = asleep, 1 = lit. */
-  on = 0; power = 1; /** tip speed, m/s */ speed = 0; trailOn = 0; private static readonly N = 18; private static readonly SUB = 4;
+  on = 0; power = 1; /** tip speed, m/s */ speed = 0; trailOn = 0; private static readonly N = 18; private static readonly SUB = 7;
 
   constructor(readonly id: FighterId, readonly length: number, color: string, deep: string, noise: THREE.Texture) {
     const p = PROFILE[id], K = id === 'kael'; this.uni = { uCol: { value: new THREE.Color(color) }, uDeep: { value: new THREE.Color(deep) }, uTime: { value: 0 }, uOn: { value: 0 }, uPow: { value: 1 }, uKind: { value: K ? 0 : 1 }, uNoise: { value: noise } };
@@ -67,11 +67,11 @@ export class Blade {
     const L = this.length * scale; this.uni.uTime!.value = now; this.uni.uOn!.value = this.on; this.uni.uPow!.value = this.power;
     const d = tA.copy(dir).normalize(), tip = tB.copy(grip).addScaledVector(d, L), vel = tC.subVectors(tip, this.prevTip); if (!this.started) { vel.set(0, 0, 0); this.started = true; } this.prevTip.copy(tip);
     // the flat faces the camera; the cutting edge leads the motion and otherwise rests towards the foe
-    const e = tD.crossVectors(d, Z); if (e.lengthSq() < 1e-4) e.set(0, -1, 0); e.normalize(); let want = e.x * facing * .7 - e.y * .5; const sp = vel.length() / Math.max(dt, 1e-3); this.speed = sp; if (sp > 3) want = e.dot(vel); const goal = want >= 0 ? 0 : Math.PI; this.roll += (goal - this.roll) * Math.min(1, dt * 16);
+    const e = tD.crossVectors(d, Z); if (e.lengthSq() < 1e-4) e.set(0, -1, 0); e.normalize(); let want = e.x * facing * .7 - e.y * .5; const sp = vel.length() / Math.max(dt, 1e-3); this.speed = sp; if (sp > 11) want = e.dot(vel); if (sp > 11 || sp < 1.2) this.goal = want >= 0 ? 0 : Math.PI; this.roll += (this.goal - this.roll) * Math.min(1, dt * 34);
     e.applyAxisAngle(d, this.roll); const zz = tE.crossVectors(d, tF.copy(e).negate()); mA.makeBasis(d, tF, zz); this.group.quaternion.setFromRotationMatrix(mA); this.group.position.copy(grip); this.group.scale.setScalar(scale);
     // halo quad turns about the blade towards the camera
     tG.copy(camera.position).sub(grip); tG.addScaledVector(d, -tG.dot(d)).normalize(); const y = tH.crossVectors(tG, d); mA.makeBasis(d, y, tG); this.halo.quaternion.setFromRotationMatrix(mA).premultiply(qA.copy(this.group.quaternion).invert());
-    this.base.copy(grip).addScaledVector(d, L * .10); this.tip.copy(tip); this.light.position.copy(grip).addScaledVector(d, L * .5); this.light.position.z += .75; this.light.intensity = 1.35 * this.on * this.power;
+    this.base.copy(grip).addScaledVector(d, L * .52); this.tip.copy(tip); this.light.position.copy(grip).addScaledVector(d, L * .5); this.light.position.z += .75; this.light.intensity = 1.35 * this.on * this.power;
     this.record(now);
   }
   private record(now: number): void {

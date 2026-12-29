@@ -22,7 +22,7 @@ def build(out):
         for i in range(n):
             u0, u1 = a + L * i / n, a + L * (i + 1) / n; c = (u0 + u1) / 2; h = (u1 - u0) / 2 - .05; P['stone'].append(bar(max(c - h, a + .152), min(c + h, b - .152), y - .045, y + .045, .102, .558)); G = np.zeros((2, 2, 3)); P['panel'].append(([(c - h + .05, y - .0465, .14), (c + h - .05, y - .0465, .14), (c + h - .05, y - .0465, .52), (c - h + .05, y - .0465, .52)], [[0, 1, 2, 3]]))
             if i: P['stone'].append(bevbox(u0 - .06, u0 + .06, y - .10, y + .10, .10, .82))
-            for q in (-.33, .33): P['stone'].append(lathe([(.045, .66), (.062, .70), (.035, .74), (.062, .79), (.045, .82)], c + q * h * 2 * .8, y, 8))
+            for q in (-.33, .33): P['stone'].append(lathe([(.050, .66), (.050, .672), (.034, .680), (.050, .700), (.058, .722), (.050, .745), (.032, .768), (.030, .785), (.046, .800), (.050, .82)], c + q * h * 2 * .8, y, 12))
     for x in xs[1:-1]:
         P['stone'] += [bevbox(x - .20, x + .20, y - .20, y + .20, 0, .12, .02), bevbox(x - .15, x + .15, y - .15, y + .15, .12, 1.02), bevbox(x - .19, x + .19, y - .19, y + .19, 1.02, 1.09, .015), bevbox(x - .16, x + .16, y - .16, y + .16, 1.09, 1.14)]; P['panel'].append(([(x - .115, y - .152, .18), (x + .115, y - .152, .18), (x + .115, y - .152, .96), (x - .115, y - .152, .96)], [[0, 1, 2, 3]]))
         z = 1.14; R = 3.14159 / 6; P['iron'] += [lathe([(.13, z), (.145, z + .02), (.10, z + .05)], x, y, 6, R), lathe([(.12, z + .29), (.21, z + .30), (.22, z + .315), (.13, z + .37), (.055, z + .43), (.03, z + .45), (.05, z + .48), (.028, z + .51), (.012, z + .56), (.001, z + .58)], x, y, 6, R)]; P['glow'].append(lathe([(.082, z + .05), (.105, z + .15), (.105, z + .22), (.090, z + .29)], x, y, 6, R))
@@ -35,7 +35,7 @@ def build(out):
         for i in range(n): d = d + rng.normal(0, .16 if depth else .10, 3) + np.array([0, 0, .05 if depth < 2 else -.03]); d /= np.linalg.norm(d); pts.append(pts[-1] + d * L / n)
         c = spline(pts, n * 2); k = 12 if depth == 0 else 8 if depth == 1 else 5; T = np.gradient(c, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); ref = np.array([.3, 1, .2]); R = []
         for i, q in enumerate(c):
-            t = i / (len(c) - 1); s = np.cross(T[i], ref); s /= np.linalg.norm(s); u = np.cross(s, T[i]); rr = r * (1 - .55 * t) * (1 + (.55 * math.exp(-t * 9) if depth == 0 else .25 * math.exp(-t * 8))); th = np.linspace(0, 2 * np.pi, k + 1)[:-1]; b_ = 1 + (.13 * np.sin(th * 3 + t * 5 + seed) + .07 * np.sin(th * 5 - t * 11)) * (depth < 2); R.append(q + (np.outer(np.cos(th), s) + np.outer(np.sin(th), u)) * (rr * b_)[:, None])
+            t = i / (len(c) - 1); s = np.cross(T[i], ref); s /= np.linalg.norm(s); u = np.cross(s, T[i]); rr = r * (1 - (.55 if depth == 0 else .90 if depth < 3 else .97) * t) * (1 + (.55 * math.exp(-t * 9) if depth == 0 else .25 * math.exp(-t * 8))); th = np.linspace(0, 2 * np.pi, k + 1)[:-1]; b_ = 1 + (.13 * np.sin(th * 3 + t * 5 + seed) + .07 * np.sin(th * 5 - t * 11)) * (depth < 2); R.append(q + (np.outer(np.cos(th), s) + np.outer(np.sin(th), u)) * (rr * b_)[:, None])
         bark.append(loft(R[::-1], 1)[:2])
         if depth >= 2: tips.extend(c[len(c) // 3:])
         elif depth == 1: tips.extend(c[int(len(c) * .6):])
@@ -45,9 +45,9 @@ def build(out):
     tree((-5.6, 3.6, -.3), (.16, -.12, 1), 2.7, .30, 1)
     i0 = len(tips); lead = [(( -5.3, 3.5, 1.9), (.95, -.10, .42), 2.9, .15), ((-5.35, 3.5, 2.2), (.75, -.45, .75), 2.4, .12), ((-5.4, 3.5, 1.7), (-.5, -.3, .8), 2.2, .12)]
     for q in lead: limb(*q, 1, 5)
-    P['bark'] = bark; tips = np.array(tips); tips = tips[rng.permutation(len(tips))][:760]; print('tips', len(tips))
+    P['bark'] = bark; tips = np.array(tips); tips = tips[rng.permutation(len(tips))][:820]; print('tips', len(tips))
     for p in tips:
-        for _ in range(1): c = p + rng.normal(0, .10, 3); s = rng.uniform(.17, .30); n = rng.normal(0, .55, 3) + [0, -1, .15]; n /= np.linalg.norm(n); a = np.cross(n, [0, 0, 1.]); a /= np.linalg.norm(a); u = np.cross(a, n); q = rng.uniform(0, 6.28); a, u = a * np.cos(q) + u * np.sin(q), u * np.cos(q) - a * np.sin(q); P['bloom'].append(([c - a * s - u * s, c + a * s - u * s, c + a * s + u * s, c - a * s + u * s], [[0, 1, 2, 3]]))
+        for _ in range(1): c = p + rng.normal(0, .10, 3); s = rng.uniform(.11, .20) if rng.random() < .55 else rng.uniform(.20, .30); n = rng.normal(0, .30, 3) + [0, -1, .15]; n /= np.linalg.norm(n); a = np.cross(n, [0, 0, 1.]); a /= np.linalg.norm(a); u = np.cross(a, n); q = rng.uniform(0, 6.28); a, u = a * np.cos(q) + u * np.sin(q), u * np.cos(q) - a * np.sin(q); P['bloom'].append(([c - a * s - u * s, c + a * s - u * s, c + a * s + u * s, c - a * s + u * s], [[0, 1, 2, 3]]))
     export(P, tips, out)
 
 def export(P, tips, out):

@@ -12,13 +12,13 @@ const RIFF_FIGHT = [0, null, 5, 4, null, 3, 5, null, 0, null, 5, 7, null, 6, 5, 
 const RIFF_CALM = [5, null, null, null, 7, null, 8, null, 6, null, null, null, 5, null, null, null, 3, null, null, null, 5, null, 4, null, 1, null, null, null, 0, null, null, null, 5, null, null, null, 8, null, 10, null, 9, null, null, 8, 7, null, null, null, 6, null, 5, null, 3, null, null, null, 0, null, null, null, null, null, null, null];
 
 export class Sound {
-  private ctx: AudioContext | null = null; private fx!: GainNode; private mus!: GainNode; private rev!: ConvolverNode; private noise!: AudioBuffer; private readonly plucks = new Map<number, AudioBuffer>(); private hum: { g: GainNode; o: OscillatorNode[]; f: BiquadFilterNode }[] = [];
+  private ctx: AudioContext | null = null; private fx!: GainNode; private mus!: GainNode; private duck!: GainNode; private rev!: ConvolverNode; private noise!: AudioBuffer; private readonly plucks = new Map<number, AudioBuffer>(); private hum: { g: GainNode; o: OscillatorNode[]; f: BiquadFilterNode }[] = [];
   private vFx = .8; private vMus = .55; private step = 0; private nextT = 0; private timer = 0; private mode: 'calm' | 'fight' | 'off' = 'off'; private wanted: 'calm' | 'fight' | 'off' = 'off'; private tense = 0; private rngS = 7;
 
   /** Must be called from a tap or key press; browsers keep sound off until then. */
   unlock(): void {
     if (this.ctx) { if (this.ctx.state !== 'running') void this.ctx.resume(); return; } const C = window.GAME_AUDIO ?? (window.AudioContext ? new AudioContext({ latencyHint: 'interactive' }) : null); if (!C) return; this.ctx = C;
-    const lim = C.createDynamicsCompressor(); lim.threshold.value = -12; lim.ratio.value = 8; lim.attack.value = .002; lim.release.value = .16; lim.connect(C.destination); this.fx = C.createGain(); this.mus = C.createGain(); this.fx.connect(lim); this.mus.connect(lim);
+    const lim = C.createDynamicsCompressor(); lim.threshold.value = -14; lim.ratio.value = 5; lim.attack.value = .003; lim.release.value = .16; const wall = C.createDynamicsCompressor(), out = C.createGain(); wall.threshold.value = -4; wall.knee.value = 0; wall.ratio.value = 20; wall.attack.value = .001; wall.release.value = .08; out.gain.value = .66; lim.connect(wall).connect(out).connect(C.destination); this.fx = C.createGain(); this.mus = C.createGain(); this.fx.connect(lim); this.duck = C.createGain(); this.mus.connect(this.duck).connect(lim);
     const n = C.sampleRate * 2; this.noise = C.createBuffer(1, n, C.sampleRate); const d = this.noise.getChannelData(0); for (let i = 0; i < n; i++) d[i] = this.rnd() * 2 - 1;
     const ir = C.createBuffer(2, C.sampleRate * 1.9, C.sampleRate); for (const c of [0, 1]) { const x = ir.getChannelData(c); let lp = 0; for (let i = 0; i < x.length; i++) { const k = i / x.length; lp += ((this.rnd() * 2 - 1) - lp) * (.55 - .45 * k); x[i] = lp * (1 - k) ** 3.2; } } this.rev = C.createConvolver(); this.rev.buffer = ir; const rg = C.createGain(); rg.gain.value = .42; this.rev.connect(rg).connect(lim);
     this.ambient(); this.levels(this.vFx, this.vMus); this.music(this.wanted); this.timer = window.setInterval(() => this.schedule(), 60); void C.resume();
@@ -27,6 +27,9 @@ export class Sound {
   levels(fx: number, mus: number): void { this.vFx = fx; this.vMus = mus; if (this.ctx) { this.fx.gain.setTargetAtTime(fx * .9, this.ctx.currentTime, .03); this.mus.gain.setTargetAtTime(mus * .8, this.ctx.currentTime, .05); } }
   /** Silences everything while the page is hidden. */
   suspend(off: boolean): void { if (!this.ctx) return; if (off) void this.ctx.suspend(); else void this.ctx.resume(); }
+
+  /** Music steps back for a moment so a big blow is heard. */
+  private dip(depth: number, hold: number): void { const g = this.duck.gain, t = this.ctx!.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(depth, t, .012); g.setTargetAtTime(1, t + hold, .22); }
 
   // building blocks
   private env(g: number, a: number, d: number, at: number, pan = 0, wet = .25, out: AudioNode = this.fx): GainNode { const C = this.ctx!, e = C.createGain(); e.gain.setValueAtTime(0, at); e.gain.linearRampToValueAtTime(g, at + a); e.gain.exponentialRampToValueAtTime(.0001, at + a + d); const p = C.createStereoPanner(); p.pan.value = Math.max(-.8, Math.min(.8, pan)); e.connect(p).connect(out); if (wet > 0) { const w = C.createGain(); w.gain.value = wet * (out === this.fx ? this.vFx : this.vMus); p.connect(w).connect(this.rev); } return e; }
@@ -46,20 +49,20 @@ export class Sound {
 
   swing(id: FighterId, m: MoveId, pan: number): void {
     if (!this.ctx) return; const v = VOICE[id], at = this.ctx.currentTime, heavy = m === 'heavy' || m === 'ultimate' || m === 'light3', dl = heavy ? .16 : m === 'palm' ? .05 : .07;
-    this.hiss((heavy ? 420 : 700) * v.wood, (heavy ? 1500 : 2600) * v.wood, 1.4, heavy ? .34 : .22, .05, heavy ? .24 : .15, pan, 'bandpass', at + dl, .15); if (m !== 'palm') this.tone(v.hz * 2.71, v.hz * 3.3, .035, .04, .22, pan, 'sine', at + dl, .5);
+    this.hiss((heavy ? 420 : 700) * v.wood, (heavy ? 1500 : 2600) * v.wood, 1.4, heavy ? 1.15 : .80, .05, heavy ? .24 : .15, pan, 'bandpass', at + dl, .15); if (m !== 'palm') this.tone(v.hz * 2.71, v.hz * 3.3, .085, .04, .22, pan, 'sine', at + dl, .5);
   }
-  hit(id: FighterId, heavy: boolean, pan: number): void { if (!this.ctx) return; const v = VOICE[id]; this.drum(heavy ? 52 : 74, heavy ? .95 : .62, heavy ? .34 : .17); this.hiss(3200, 500, .9, heavy ? .55 : .36, .001, heavy ? .16 : .09, pan, 'bandpass'); this.ring(v.hz * (heavy ? 1.5 : 2) * (1 + this.rnd() * .06), GLASS, heavy ? .10 : .065, heavy ? .7 : .35, pan); }
+  hit(id: FighterId, heavy: boolean, pan: number): void { if (!this.ctx) return; const v = VOICE[id]; if (heavy) this.dip(.5, .16); this.drum(heavy ? 62 : 84, heavy ? .80 : .58, heavy ? .30 : .16); this.tone(heavy ? 210 : 260, heavy ? 110 : 150, heavy ? .30 : .2, .001, .09, pan, 'triangle'); this.hiss(3200, 500, .9, heavy ? .55 : .36, .001, heavy ? .16 : .09, pan, 'bandpass'); this.ring(v.hz * (heavy ? 1.5 : 2) * (1 + this.rnd() * .06), GLASS, heavy ? .10 : .065, heavy ? .7 : .35, pan); }
   block(id: FighterId, pan: number): void { if (!this.ctx) return; const f = VOICE[id].hz * (2.6 + this.rnd() * .3); this.ring(f, GLASS, .11, .32, pan); this.hiss(5200, 2600, 1.2, .24, .001, .06, pan); this.drum(120, .32, .08); }
-  parry(id: FighterId, pan: number): void { if (!this.ctx) return; this.ring(VOICE[id].hz * 3, BOWL, .20, 1.7, pan, undefined, .8); this.hiss(7000, 3000, 1.5, .36, .001, .10, pan); this.drum(90, .5, .16); }
+  parry(id: FighterId, pan: number): void { if (!this.ctx) return; this.dip(.4, .35); this.ring(VOICE[id].hz * 3, BOWL, .20, 1.7, pan, undefined, .8); this.hiss(7000, 3000, 1.5, .36, .001, .10, pan); this.drum(90, .5, .16); }
   crush(pan: number): void { if (!this.ctx) return; this.drum(60, .8, .25); this.hiss(1800, 260, .7, .5, .001, .24, pan, 'lowpass'); }
   wave(id: FighterId, pan: number): void { if (!this.ctx) return; const h = VOICE[id].hz; this.tone(h, h * 2.4, .14, .05, .5, pan, 'triangle', undefined, .6); this.hiss(500, 3600, 1.1, .34, .05, .45, pan); this.ring(h * 2, BOWL, .07, .9, pan); }
   jump(pan: number): void { if (this.ctx) this.hiss(400, 1100, .9, .12, .03, .14, pan); }
   land(pan: number, hard = false): void { if (!this.ctx) return; this.drum(hard ? 58 : 84, hard ? .6 : .24, hard ? .2 : .08); this.hiss(2600, 900, .6, hard ? .22 : .10, .004, hard ? .3 : .16, pan, 'highpass'); }
-  dash(pan: number): void { if (this.ctx) { this.hiss(500, 2400, .8, .22, .03, .16, pan); this.hiss(3000, 1500, .5, .06, .01, .2, pan, 'highpass'); } }
-  foot(pan: number): void { if (this.ctx) this.hiss(1900 + this.rnd() * 700, 1000, 1.1, .045, .003, .07, pan); }
+  dash(pan: number): void { if (this.ctx) { this.hiss(500, 2400, .8, .55, .03, .16, pan); this.hiss(3000, 1500, .5, .15, .01, .2, pan, 'highpass'); } }
+  foot(pan: number): void { if (this.ctx) this.hiss(1900 + this.rnd() * 700, 1000, 1.1, .14, .003, .07, pan); }
   /** Cloth torn by air, drums rolling up, a bowl swelling: 0.9 s before the cut. */
   ultimate(id: FighterId): void { if (!this.ctx) return; const at = this.ctx.currentTime, h = VOICE[id].hz; for (let i = 0; i < 14; i++) this.drum(66 + i * 1.5, .10 + i * .035, .16, at + .84 * (1 - (1 - i / 14) ** 1.6)); this.tone(h * .5, h * 2, .16, .8, .25, 0, 'triangle', at, .8); this.hiss(200, 5200, 1.2, .26, .8, .15, 0, 'bandpass', at, .6); }
-  ultimateHit(id: FighterId): void { if (!this.ctx) return; this.drum(36, 1.2, 1.0); this.hiss(6000, 120, .5, .85, .001, .8, 0, 'lowpass', undefined, .8); this.ring(VOICE[id].hz * 2, BOWL, .22, 2.6, 0, undefined, 1); }
+  ultimateHit(id: FighterId): void { if (!this.ctx) return; this.dip(.3, .6); this.drum(48, .8, .9); this.tone(180, 60, .35, .002, .3, 0, 'triangle'); this.hiss(6000, 120, .5, .5, .001, .8, 0, 'lowpass', undefined, .8); this.ring(VOICE[id].hz * 2, BOWL, .22, 2.6, 0, undefined, 1); }
   empty(): void { if (this.ctx) { this.drum(150, .16, .05); this.tone(180, 140, .06, .005, .1); } }
   gong(big = false): void { if (!this.ctx) return; this.ring(big ? 92 : 138, [1, 1.51, 2.27, 3.02, 4.16], big ? .30 : .16, big ? 3.6 : 1.8, 0, undefined, .7); this.drum(big ? 46 : 70, big ? .9 : .45, .4); }
   tick(): void { if (this.ctx) this.ring(660, GLASS, .05, .18); }
