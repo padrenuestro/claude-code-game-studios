@@ -10,7 +10,7 @@ vec3 film(vec3 x){ x*=.92; return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.
 float hash(float n){ return fract(sin(n)*43758.5453); }
 void main(){ vec2 u=vUv; vec3 c=texture2D(t,u).rgb; c+=texture2D(b0,u).rgb*.34+texture2D(b1,u).rgb*.30+texture2D(b2,u).rgb*.30; vec2 q=(u-.5)*vec2(1.,.92); c*=1.-uVig*smoothstep(.22,.78,length(q)); c=mix(c,uFlashCol*2.2,uFlash);
  if(uSpeed>.001){ vec2 d=(u-uFocus)*vec2(uAspect,1.); float a=atan(d.y,d.x)*28.; float k=floor(a); float n=hash(k+floor(uTime*18.)*7.); float ln=step(.72,n)*smoothstep(.5,.1,abs(fract(a)-.5))*smoothstep(.45+n*.25,1.25,length(d)); c+=vec3(.8,.85,1.2)*ln*uSpeed*.5; }
- c=film(c); float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,1.10-uDesat); c=mix(c,c*c*(3.-2.*c),.22); c=mix(c,c+vec3(.012,.0,.030)*(1.-l),1.); c=pow(max(c,0.),vec3(1./2.2)); c+=(hash(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))-.5)/255.; gl_FragColor=vec4(c,1.); }`;
+ c=film(c); float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,1.10-uDesat); c=mix(c,c*c*(3.-2.*c),.35); c=mix(c,c+vec3(.012,.0,.030)*(1.-l),1.); c=pow(max(c,0.),vec3(1./2.2)); c+=(hash(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))-.5)/255.; gl_FragColor=vec4(c,1.); }`;
 
 export class Post {
   readonly uni: Record<string, THREE.IUniform> = { t: { value: null }, b0: { value: null }, b1: { value: null }, b2: { value: null }, uFlash: { value: 0 }, uFlashCol: { value: new THREE.Color(1, 1, 1) }, uVig: { value: .42 }, uTime: { value: 0 }, uSpeed: { value: 0 }, uDesat: { value: 0 }, uAspect: { value: 2 }, uFocus: { value: new THREE.Vector2(.5, .5) } };

@@ -16,12 +16,16 @@ const floorVert = `varying vec3 vW; varying vec4 vC; void main(){ vec4 w=modelMa
 const floorFrag = `precision highp float; varying vec3 vW; varying vec4 vC; uniform sampler2D tColor,tNr,tRef,tNoise; uniform vec3 uBl[2],uBc[2],uCam; uniform float uBi[2]; uniform vec4 uFeet[6]; uniform float uTime,uDim; uniform vec3 uWave[4]; 
 float lamp(vec2 p,float x){ vec2 d=p-vec2(x,${POST_Z.toFixed(2)}); return 1./(.22+dot(d,d)*.62); }
 void main(){ vec2 uv=vW.xz*.25; vec3 alb=texture2D(tColor,uv).rgb; vec3 nr=texture2D(tNr,uv).rgb; vec2 n=(nr.xy-.5)*.7; float rough=nr.z; float dist=length(vW-uCam); vec3 vd=normalize(uCam-vW); float fres=.10+.90*pow(1.-max(vd.y,0.),3.2);
- float wet=1.-smoothstep(.12,.55,rough); vec2 sc=vC.xy/vC.w*.5+.5; vec2 off=n*vec2(.045,.10)*(.6+.4*wet); float sp=(.010+rough*.055); vec3 r=vec3(0.); float tw=0.;
+ float wet=1.-smoothstep(.12,.55,rough); vec2 sc=vC.xy/vC.w*.5+.5; vec2 off=n*vec2(.045,.10)*(.6+.4*wet); float sp=(.030+rough*.13); vec3 r=vec3(0.); float tw=0.;
  for(int i=0;i<TAPS;i++){ float t=(float(i)+.5)/float(TAPS)*2.-1.; float w=exp(-t*t*2.2); vec2 j=vec2((texture2D(tNoise,vW.xz*.9+float(i)*.13).r-.5)*sp*.35,t*sp); r+=texture2D(tRef,clamp(vec2(sc.x,1.-sc.y)+off+j,.002,.998)).rgb*w; tw+=w; } r/=tw;
- vec3 N=normalize(vec3(n.x,1.,n.y)); vec3 col=alb*vec3(.20,.17,.33)*1.25; float l=0.; for(int i=0;i<6;i++){ l+=lamp(vW.xz,float(i)<.5?${LANTERNS[0]!.toFixed(2)}:float(i)<1.5?${LANTERNS[1]!.toFixed(2)}:float(i)<2.5?${LANTERNS[2]!.toFixed(2)}:float(i)<3.5?${LANTERNS[3]!.toFixed(2)}:float(i)<4.5?${LANTERNS[4]!.toFixed(2)}:${LANTERNS[5]!.toFixed(2)}); }
+ vec3 N=normalize(vec3(n.x,1.,n.y)); vec3 col=alb*vec3(.17,.16,.33)*.95; float l=0.; for(int i=0;i<6;i++){ l+=lamp(vW.xz,float(i)<.5?${LANTERNS[0]!.toFixed(2)}:float(i)<1.5?${LANTERNS[1]!.toFixed(2)}:float(i)<2.5?${LANTERNS[2]!.toFixed(2)}:float(i)<3.5?${LANTERNS[3]!.toFixed(2)}:float(i)<4.5?${LANTERNS[4]!.toFixed(2)}:${LANTERNS[5]!.toFixed(2)}); }
  col+=alb*vec3(1.,.50,.18)*l*.50; vec3 moonH=normalize(vd+normalize(vec3(.02,.42,-1.))); col+=vec3(1.,.72,.50)*pow(max(dot(normalize(vec3(n.x*1.2,1.,n.y*1.2)),moonH),0.),90.)*wet*.55;
  float sh=1.; for(int i=0;i<6;i++){ vec2 d=(vW.xz-uFeet[i].xy)/vec2(uFeet[i].z*1.25,uFeet[i].z*.80); sh*=1.-uFeet[i].w*exp(-dot(d,d)*1.8); } col*=sh;
  for(int i=0;i<2;i++){ vec3 L=uBl[i]-vW; float d2=dot(L,L); vec3 Ld=L/sqrt(d2); float a=uBi[i]/(.35+d2*.9); col+=alb*uBc[i]*a*max(dot(N,Ld),0.)*.85; vec3 H=normalize(Ld+vd); col+=uBc[i]*a*pow(max(dot(normalize(vec3(n.x*1.6,1.,n.y*1.6)),H),0.),40.)*wet*.8; }
+ { float br=texture2D(tNoise,vec2(vW.x*2.6,vW.z*.45)).r; float gl=wet*(.35+1.1*smoothstep(.30,.75,br+n.x*1.3)); 
+ #define STREAK(px,w,zc,zl) exp(-pow((vW.x-(px)+n.x*.22)/((w)*(1.+max(vW.z+1.5,0.)*.16)),2.)-pow((vW.z-(zc))/(zl),2.))
+ vec3 st=vec3(1.,.70,.40)*STREAK(uCam.x*.35,.52,-.2,2.0)*.60; for(int i=0;i<2;i++) st+=uBc[i]*min(uBi[i],2.)*STREAK(uBl[i].x,.17,.3,1.7)*.75*exp(-max(uBl[i].y-1.3,0.)*.5);
+ st+=vec3(1.,.42,.12)*(STREAK(${LANTERNS[2]!.toFixed(2)},.20,-1.3,1.3)+STREAK(${LANTERNS[3]!.toFixed(2)},.20,-1.3,1.3)+STREAK(${LANTERNS[1]!.toFixed(2)},.24,-1.3,1.3)+STREAK(${LANTERNS[4]!.toFixed(2)},.24,-1.3,1.3))*.55; col+=st*gl*(.35+.65*sh); }
  for(int i=0;i<4;i++){ float d=length((vW.xz-uWave[i].xy)*vec2(1.,1.25)); float R=uWave[i].z; if(R>0.) col+=vec3(.55,.5,.8)*smoothstep(.10,.0,abs(d-R))*max(0.,1.-R/1.6)*.22*wet; }
  col=mix(col,r*(.55+.45*sh),clamp(fres*(.30+.72*wet),0.,.92)); float fog=smoothstep(9.,24.,dist); col=mix(col,vec3(.10,.07,.20),fog*.8); gl_FragColor=vec4(col*uDim,1.); }`;
 
@@ -37,16 +41,16 @@ void main(){ float cell=floor(aSeed.w*3.99); vUv=vec2((uv.x+cell)*.25,uv.y); vec
 
 export class Stage {
   readonly group = new THREE.Group(); readonly floor: THREE.Mesh; readonly floorUni: Record<string, THREE.IUniform>; readonly target: THREE.WebGLRenderTarget; readonly time = { value: 0 }; readonly gust = { value: 0 };
-  readonly dim = { value: 1 }; private readonly mirror = new THREE.PerspectiveCamera(); private rip = 0; private readonly noReflect: THREE.Object3D[] = [];
+  private readonly back = new THREE.Group(); readonly dim = { value: 1 }; private readonly mirror = new THREE.PerspectiveCamera(); private rip = 0; private readonly noReflect: THREE.Object3D[] = [];
 
   constructor(set: THREE.Object3D, t: StageTextures, taps: number, reflectSize: number) {
     const g = this.group, D = this.dim; t.noise.wrapS = t.noise.wrapT = THREE.RepeatWrapping; t.mist.wrapS = THREE.RepeatWrapping; for (const f of [t.floorColor, t.floorNr]) { f.wrapS = f.wrapT = THREE.RepeatWrapping; f.anisotropy = 8; }
-    const put = (m: THREE.Material, w: number, h: number, x: number, y: number, z: number, order: number): THREE.Mesh => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); o.position.set(x, y, z); o.renderOrder = order; o.frustumCulled = false; g.add(o); return o; };
+    const put = (m: THREE.Material, w: number, h: number, x: number, y: number, z: number, order: number): THREE.Mesh => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); o.position.set(x, y, z); o.renderOrder = order; o.frustumCulled = false; this.back.add(o); return o; }; g.add(this.back); this.back.matrixAutoUpdate = false;
     // sky and moon
-    const sky = put(quad(`uniform sampler2D t; uniform float uTime,uDim; void main(){ vec3 c=texture2D(t,vUv).rgb; gl_FragColor=vec4(c*mix(1.05,.35,1.-uDim),1.); }`, { t: { value: t.sky }, uTime: this.time, uDim: D }), 620, 250, 0, 84, -230, -30); (sky.material as THREE.Material).transparent = false;
-    const mx = 0, my = 47, ms = 62;
-    put(quad(`uniform float uDim; void main(){ float d=length(vUv-.5)*2.; float g=exp(-d*d*5.5)*.55+exp(-d*3.4)*.30; gl_FragColor=vec4(vec3(1.,.66,.50)*g*(1.-smoothstep(.75,1.,d)),1.); }`, { uDim: D }, THREE.AdditiveBlending), ms * 4, ms * 4, mx, my, -226, -29);
-    put(quad(`uniform sampler2D t; uniform float uDim; void main(){ vec4 c=texture2D(t,vUv); gl_FragColor=vec4(c.rgb*vec3(1.32,1.18,1.02),c.a); }`, { t: { value: t.moon }, uDim: D }), ms, ms, mx, my, -225, -28);
+    const sky = put(quad(`uniform sampler2D t; uniform float uTime,uDim; void main(){ vec3 c=texture2D(t,vUv).rgb; c=pow(c,vec3(1.45,1.5,1.32))*vec3(.92,.86,1.12); gl_FragColor=vec4(c*mix(1.05,.35,1.-uDim),1.); }`, { t: { value: t.sky }, uTime: this.time, uDim: D }), 620, 250, 0, 84, -230, -30); (sky.material as THREE.Material).transparent = false;
+    const mx = 0, my = 39, ms = 51;
+    put(quad(`uniform float uDim; void main(){ float d=length(vUv-.5)*2.; float g=exp(-d*d*6.5)*.34+exp(-d*3.4)*.16; gl_FragColor=vec4(vec3(1.,.66,.50)*g*(1.-smoothstep(.75,1.,d)),1.); }`, { uDim: D }, THREE.AdditiveBlending), ms * 4, ms * 4, mx, my, -226, -29);
+    put(quad(`uniform sampler2D t; uniform float uDim; void main(){ vec4 c=texture2D(t,vUv); gl_FragColor=vec4(mix(c.rgb,vec3(dot(c.rgb,vec3(.3,.6,.1))),.45)*vec3(1.30,1.10,.90),c.a); }`, { t: { value: t.moon }, uDim: D }), ms, ms, mx, my, -225, -28);
     const cloud = (y: number, h: number, sp: number, a: number, z: number, o: number, c: string): void => { put(quad(`uniform sampler2D t; uniform float uTime; void main(){ float a=texture2D(t,vec2(vUv.x*1.6+uTime*${sp.toFixed(5)},vUv.y)).a; float e=smoothstep(0.,.25,vUv.y)*smoothstep(1.,.7,vUv.y); gl_FragColor=vec4(${c},a*e*${a.toFixed(2)}); }`, { t: { value: t.mist }, uTime: this.time }), 520 * -z / 220, h, 0, y, z, o); };
     cloud(30, 34, .0016, .75, -220, -27, 'vec3(.40,.22,.44)'); cloud(66, 26, -.0011, .35, -219, -27, 'vec3(.52,.30,.46)');
     // temple islands
@@ -77,7 +81,7 @@ float ring(vec2 p,vec2 c,float r,float w){ return smoothstep(w,w*.4,abs(length(p
 float carving(vec2 u){ vec2 p=abs(u-.5)*2.; float b=max(smoothstep(.03,.012,abs(max(p.x,p.y)-.90)),0.); vec2 q=u-.5; float a=atan(q.y,q.x),r=length(q); float f=smoothstep(.035,.012,abs(r-.20-.10*abs(cos(a*3.)))); f=max(f,smoothstep(.03,.01,abs(r-.09))); f=max(f,ring(p,vec2(.66,.62),.16,.05)); f=max(f,ring(p,vec2(.60,.56),.07,.04)); return max(b,f); }
 void main(){ vec3 g=texture2D(n,vUv*${bark ? 'vec2(1.6,.5)' : 'vec2(.55)'}).rgb, h=texture2D(n,vUv*2.3).rgb; vec3 c=vC*${bark ? '(.45+1.1*g.b*h.r*1.6)' : iron ? '(.8+.5*h.g)' : '(.62+.5*g.r+.30*h.g)'};
  ${carve ? 'vec2 u=vUv; float k=carving(u), k2=carving(u+vec2(.012,-.014)); c*=1.-.45*k; c+=vC*1.1*clamp(k2-k,0.,1.);' : ''} ${!carve && !bark && !iron ? 'c=mix(c,c*vec3(.55,.75,.55),smoothstep(.52,.75,g.g)*smoothstep(.35,.0,vW.y)*.8);' : ''}
- for(int i=0;i<2;i++){ vec3 L=uBl[i]-vW; float d2=dot(L,L); c+=uBc[i]*uBi[i]*.10*max(dot(vN,normalize(L)),0.)/(.5+d2*.8); } gl_FragColor=vec4(c*${bark ? '2.3' : '1.75'}*mix(.5,1.,uDim)${bark ? '+vec3(.012,.008,.020)' : ''},1.); }`,
+ for(int i=0;i<2;i++){ vec3 L=uBl[i]-vW; float d2=dot(L,L); c+=uBc[i]*uBi[i]*.10*max(dot(vN,normalize(L)),0.)/(.5+d2*.8); } gl_FragColor=vec4(c*${bark ? '2.3' : '1.0'}*vec3(1.08,.96,.94)*mix(.5,1.,uDim)${bark ? '+vec3(.012,.008,.020)' : ''},1.); }`,
         uniforms: { n: { value: t.noise }, uBl: { value: null }, uBc: { value: null }, uBi: { value: null }, uDim: this.dim } }); this.blades.push(m.material as THREE.ShaderMaterial);
     });
     for (const x of LANTERNS) { const h = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), quad(`uniform float uTime; void main(){ float d=length(vUv-.5)*2.; float f=.95+.05*sin(uTime*5.+${x.toFixed(1)}); gl_FragColor=vec4(vec3(1.,.46,.14)*(exp(-d*d*9.)*.55+exp(-d*4.)*.22)*(1.-smoothstep(.7,1.,d))*f,1.); }`, { uTime: this.time }, THREE.AdditiveBlending)); h.position.set(x, 1.36, -POST_Z * -1 + .2); h.renderOrder = 2; this.group.add(h); }
@@ -98,6 +102,8 @@ void main(){ vec3 g=texture2D(n,vUv*${bark ? 'vec2(1.6,.5)' : 'vec2(.55)'}).rgb,
 
   update(dt: number, cam: THREE.PerspectiveCamera): void {
     this.time.value += dt; this.gust.value = .5 + .5 * Math.sin(this.time.value * .37) * Math.sin(this.time.value * .23 + 1); for (const w of this.floorUni.uWave!.value as THREE.Vector3[]) if (w.z > 0) { w.z += dt * 2.2; if (w.z > 1.6) w.z = 0; } (this.floorUni.uCam!.value as THREE.Vector3).copy(cam.position); this.floorUni.uDim!.value = .45 + .55 * this.dim.value;
+    // the painted distance keeps its own, lower horizon: turned about the eye by most of the camera's pitch, like a shifted lens
+    const pitch = new THREE.Euler().setFromQuaternion(cam.quaternion, 'YXZ').x, b = cam.position; this.back.matrix.makeTranslation(b.x, b.y, b.z).multiply(mB.makeRotationX(pitch * .82)).multiply(mB.makeTranslation(-b.x, -(1.42 + (b.y - 1.42) * .15), -b.z));
   }
 
   /** Draws the scene upside down for the wet stone. hide: things that must not show up in it. */
@@ -107,3 +113,4 @@ void main(){ vec3 g=texture2D(n,vUv*${bark ? 'vec2(1.6,.5)' : 'vec2(.55)'}).rgb,
     const all = [...this.noReflect, ...hide], vis = all.map(o => o.visible); for (const o of all) o.visible = false; r.setRenderTarget(this.target); r.clear(); r.render(scene, m); r.setRenderTarget(null); all.forEach((o, i) => { o.visible = vis[i]!; });
   }
 }
+const mB = new THREE.Matrix4();

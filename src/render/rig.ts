@@ -8,11 +8,11 @@ const D = Math.PI / 180, X = new V(1, 0, 0), Y = new V(0, 1, 0), Z = new V(0, 0,
 const FINGERS = ['index', 'middle', 'ring', 'pinky'] as const;
 
 interface Bone { node: THREE.Object3D; parent: number; p0: V3; q0: Q4; p: V3; q: Q4 }
-interface Chain { bones: number[]; root: number; pts: V3[]; prev: V3[]; old: V3[]; rest: V3[]; len: number[]; cfg: ChainCfg; next: number }
-interface ChainCfg { stiff: number; tip: number; gravity: number; damp: number; wind: number; collide: boolean }
+interface Chain { bones: number[]; root: number; pts: V3[]; prev: V3[]; old: V3[]; rest: V3[]; /** where the cloth wants to be; coat skirts stand wider than they were modelled */ aim: V3[]; len: number[]; cfg: ChainCfg; next: number }
+interface ChainCfg { stiff: number; tip: number; gravity: number; damp: number; /** share of the air's speed taken up each frame */ wind: number; flutter: number; collide: boolean }
 const CFG: Record<string, ChainCfg> = {
-  sk: { stiff: .10, tip: .018, gravity: 1, damp: .93, wind: .5, collide: true }, tail: { stiff: .03, tip: .004, gravity: 1, damp: .95, wind: .9, collide: true },
-  hair: { stiff: .42, tip: .22, gravity: .35, damp: .86, wind: .5, collide: false }, scarf: { stiff: .016, tip: .005, gravity: .34, damp: .965, wind: 2.1, collide: false }, beard: { stiff: .14, tip: .035, gravity: .9, damp: .90, wind: .4, collide: false },
+  sk: { stiff: .11, tip: .040, gravity: 1, damp: .93, wind: .016, flutter: .00035, collide: true }, tail: { stiff: .02, tip: .002, gravity: .8, damp: .95, wind: .046, flutter: .0011, collide: true },
+  hair: { stiff: .42, tip: .22, gravity: .35, damp: .86, wind: .03, flutter: .0004, collide: false }, scarf: { stiff: .06, tip: .006, gravity: .62, damp: .97, wind: .060, flutter: .0016, collide: false }, beard: { stiff: .14, tip: .035, gravity: .9, damp: .90, wind: .012, flutter: .0002, collide: false },
 };
 
 /** Rotation taking the frame (d0, p0) onto (d1, p1); the second vector of each pair only sets the twist. */
@@ -63,7 +63,7 @@ export class Rig {
     const groups = new Map<string, number[]>(); this.bones.forEach((b, i) => { const m = /^(sk\d+|tail\d+|hair[A-Z]|scarf\d+|beard)_(\d+)$/.exec(b.node.name); if (m) { const g = groups.get(m[1]!) ?? []; g[+m[2]!] = i; groups.set(m[1]!, g); } });
     for (const [name, bones] of groups) {
       const pts = bones.map(i => this.bones[i]!.p0.clone()), n = pts.length, last = pts[n - 1]!.clone().add(pts[n - 1]!.clone().sub(pts[Math.max(0, n - 2)]!)); if (n === 1) last.y -= .05; pts.push(last);
-      this.chains.push({ bones, root: this.bones[bones[0]!]!.parent, pts, prev: pts.map(p => p.clone()), old: pts.map(p => p.clone()), rest: pts.map(p => p.clone()), len: pts.slice(1).map((p, i) => p.distanceTo(pts[i]!)), cfg: CFG[name.replace(/[\dA-Z]+$/, '')]!, next: -1 });
+      this.chains.push({ bones, root: this.bones[bones[0]!]!.parent, pts, prev: pts.map(p => p.clone()), old: pts.map(p => p.clone()), rest: pts.map(p => p.clone()), aim: pts.map((p, i) => { const q = p.clone(), t = i / n; if (name.startsWith('sk')) { q.x *= 1 + .42 * t; q.z *= 1 + .30 * t; q.y += .05 * t * t; } if (name.startsWith('scarf')) { const lo = name.endsWith('1') ? 1 : 0; q.copy(pts[0]!); q.x -= 1.15 * t; q.y += .16 * Math.sin(Math.min(1, t * 1.6) * Math.PI) - (.10 + .30 * lo) * t * t; q.z += (.34 + .20 * lo) * Math.min(1, t * 2.2); } return q; }), len: pts.slice(1).map((p, i) => p.distanceTo(pts[i]!)), cfg: CFG[name.replace(/[\dA-Z]+$/, '')]!, next: -1 });
     }
     const sk = this.chains.filter(c => c.bones.length && this.bones[c.bones[0]!]!.node.name.startsWith('sk')).sort((a, b) => parseInt(this.bones[a.bones[0]!]!.node.name.slice(2)) - parseInt(this.bones[b.bones[0]!]!.node.name.slice(2)));
     sk.forEach((c, i) => { if (i < sk.length - 1) c.next = this.chains.indexOf(sk[i + 1]!); });
@@ -93,7 +93,7 @@ export class Rig {
       const tgt = new V(g(c, 0) * leg, g(c, 2) * leg + ank0 + Math.sin(hl) * ballDist, g(c, 1) * leg + flat); tgt.x += (1 - Math.cos(hl)) * ballDist * Math.cos(yaw * D); tgt.z += (1 - Math.cos(hl)) * ballDist * Math.sin(yaw * D);
       const lean = Math.abs(g('pr', 1)) > 55 ? 1 : 0, pole = new V(Math.cos(yaw * .75 * D), lean * .9 + .12, Math.sin(yaw * .75 * D)); pole.z += s === 'r' ? .18 : -.10;
       const knee = this.ik(hip, tgt, this.legL.a, this.legL.b, pole, .998), poleR = X; frameRot(vB.copy(B[ca]!.p0).sub(B[th]!.p0), poleR, vC.copy(knee).sub(hip), pole, qD); this.rot(th, qD); this.place(ca); frameRot(vB.copy(B[ft]!.p0).sub(B[ca]!.p0), poleR, vC.copy(tgt).sub(knee), pole, qD); this.rot(ca, qD); this.place(ft); this.rot(ft, dF); this.place(ba); this.rot(ba, heel > 0 ? Rig.euler(yaw, 0, 0, new Q()) : dF);
-      const w = this.scale * (this.big ? 1.25 : 1); this.capsules.push({ a: hip, b: knee.clone(), r: .105 * w }, { a: knee.clone(), b: tgt.clone(), r: .082 * w });
+      const w = this.scale * (this.big ? 1.25 : 1); this.capsules.push({ a: hip, b: knee.clone(), r: .128 * w }, { a: knee.clone(), b: tgt.clone(), r: .105 * w });
     }
     this.capsules.push({ a: B[pel]!.p.clone(), b: B[this.spine[1]!]!.p.clone(), r: .125 * this.scale * (this.big ? 1.2 : 1) });
     // blade and arms
@@ -132,11 +132,11 @@ export class Rig {
     this.time += 1 / 60; const f = w.facing, S = this.scale, toW = (p: V3): V3 => p.set(w.x + f * p.x, p.y + w.y, p.z), caps = this.capsules.map(c => ({ a: toW(c.a.clone()), b: toW(c.b.clone()), r: c.r }));
     const snap = !this.settled; this.settled = true;
     for (const c of this.chains) {
-      const r = this.bones[c.root]!, dq = qD.copy(r.q).multiply(qB.copy(r.q0).invert()), goal = c.rest.map(p => toW(new V().copy(p).sub(r.p0).applyQuaternion(dq).add(r.p))), n = c.pts.length, cf = c.cfg;
+      const r = this.bones[c.root]!, dq = qD.copy(r.q).multiply(qB.copy(r.q0).invert()), goal = c.aim.map(p => toW(new V().copy(p).sub(r.p0).applyQuaternion(dq).add(r.p))), n = c.pts.length, cf = c.cfg;
       for (let i = 0; i < n; i++) {
         c.old[i]!.copy(c.pts[i]!); const p = c.pts[i]!, q = c.prev[i]!; if (snap) { p.copy(goal[i]!); q.copy(p); continue; } if (i === 0) { q.copy(p); p.copy(goal[0]!); continue; }
-        const t = i / (n - 1), vx = (p.x - q.x) * cf.damp, vy = (p.y - q.y) * cf.damp, vz = (p.z - q.z) * cf.damp; q.copy(p); const ph = this.time * 2.1 + i * .7 + c.bones[0]! * .9, gust = .6 + .4 * Math.sin(this.time * .9 + 1.3) + .35 * Math.sin(this.time * 2.7);
-        p.x += vx + wind * cf.wind * gust * .00042 * S; p.y += vy - .0026 * cf.gravity * S + Math.sin(ph) * .00022 * cf.wind; p.z += vz + Math.sin(ph * 1.31 + 1) * .00030 * cf.wind; p.lerp(goal[i]!, THREE.MathUtils.lerp(cf.stiff, cf.tip, t));
+        const t = i / (n - 1), vx = (p.x - q.x) * cf.damp, vy = (p.y - q.y) * cf.damp, vz = (p.z - q.z) * cf.damp; q.copy(p); const ph = this.time * 7.5 - i * 1.05 + c.bones[0]! * 1.7, gust = .75 + .25 * Math.sin(this.time * .9 + 1.3) + .2 * Math.sin(this.time * 2.7);
+        p.x += vx + (wind * gust - vx) * cf.wind; p.y += vy - .0026 * cf.gravity * S + (Math.sin(ph) + .5 * Math.sin(ph * 1.7 + 2)) * cf.flutter; p.z += vz + (Math.abs(wind) * .32 - vz) * cf.wind + Math.sin(ph * .8 + 1) * cf.flutter * .8; p.lerp(goal[i]!, THREE.MathUtils.lerp(cf.stiff, cf.tip, t));
       }
     }
     if (snap) return;

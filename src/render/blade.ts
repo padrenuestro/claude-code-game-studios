@@ -43,7 +43,7 @@ export class Blade {
   readonly group = new THREE.Group(); readonly trail: THREE.Mesh; readonly light: THREE.PointLight; readonly base = new V(); readonly tip = new V();
   private readonly uni: Record<string, THREE.IUniform>; private readonly halo: THREE.Mesh; private readonly hist: { b: THREE.Vector3; t: THREE.Vector3; time: number }[] = []; private roll = 0; private readonly prevTip = new V(); private started = false;
   /** 0 = asleep, 1 = lit. */
-  on = 0; power = 1; trailOn = 0; private static readonly N = 18; private static readonly SUB = 4;
+  on = 0; power = 1; /** tip speed, m/s */ speed = 0; trailOn = 0; private static readonly N = 18; private static readonly SUB = 4;
 
   constructor(readonly id: FighterId, readonly length: number, color: string, deep: string, noise: THREE.Texture) {
     const p = PROFILE[id], K = id === 'kael'; this.uni = { uCol: { value: new THREE.Color(color) }, uDeep: { value: new THREE.Color(deep) }, uTime: { value: 0 }, uOn: { value: 0 }, uPow: { value: 1 }, uKind: { value: K ? 0 : 1 }, uNoise: { value: noise } };
@@ -57,7 +57,7 @@ export class Blade {
     if (K) { const c = new THREE.Shape(); c.absarc(0, 0, .060, .75, Math.PI * 2 - .75, false); c.absarc(.026, 0, .043, Math.PI * 2 - .95, .95, true); const g = new THREE.ExtrudeGeometry(c, { depth: .010, bevelEnabled: true, bevelSize: .003, bevelThickness: .003, bevelSegments: 1, curveSegments: 18 }).rotateY(Math.PI / 2).rotateX(-Math.PI / 2).translate(x0 - .012, -.006, 0); add(g, trim); add(lathe([[0, 0], [.021, 0], [.024, .012], [.018, .03], [0, .03]]).translate(-h - .012, 0, 0), trim); add(lathe([[0, 0], [.020, 0], [.022, .02], [.016, .05], [0, .05]]).translate(x0 - .015, 0, 0).scale(1, 1.2, .7), trim); }
     else { add(new THREE.TorusGeometry(.030, .0065, 6, 18).translate(-h - .018, 0, 0), trim); const s = new THREE.Shape(); s.moveTo(-.012, 0); s.bezierCurveTo(-.030, .03, .0, .06, .034, .066); s.bezierCurveTo(.018, .044, .022, .02, .030, 0); s.bezierCurveTo(.022, -.03, .03, -.07, .052, -.098); s.bezierCurveTo(.0, -.09, -.026, -.05, -.012, 0); add(new THREE.ExtrudeGeometry(s, { depth: .014, bevelEnabled: true, bevelSize: .003, bevelThickness: .003, bevelSegments: 1, curveSegments: 10 }).translate(x0 - .012, 0, -.007), trim); }
     const hg = new THREE.PlaneGeometry(length * 1.20, .62, 1, 1).translate(length * .5 + .02, -.01, 0); this.halo = add(hg, new THREE.ShaderMaterial({ vertexShader: haloVert, fragmentShader: haloFrag, uniforms: this.uni, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, side: THREE.DoubleSide })); this.halo.renderOrder = 6;
-    this.light = new THREE.PointLight(color, 0, 5, 1.6);
+    this.light = new THREE.PointLight(color, 0, 4, 1.4);
     const n = (Blade.N - 1) * Blade.SUB + 1, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('aAge', new THREE.BufferAttribute(new Float32Array(n * 2).fill(1), 1).setUsage(THREE.DynamicDrawUsage)); const side = new Float32Array(n * 2), idx: number[] = []; for (let i = 0; i < n; i++) { side[i * 2 + 1] = 1; if (i < n - 1) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); } g.setAttribute('aSide', new THREE.BufferAttribute(side, 1)); g.setIndex(idx);
     this.trail = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: trailVert, fragmentShader: trailFrag, uniforms: this.uni, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, side: THREE.DoubleSide })); this.trail.frustumCulled = false; this.trail.renderOrder = 5;
   }
@@ -67,11 +67,11 @@ export class Blade {
     const L = this.length * scale; this.uni.uTime!.value = now; this.uni.uOn!.value = this.on; this.uni.uPow!.value = this.power;
     const d = tA.copy(dir).normalize(), tip = tB.copy(grip).addScaledVector(d, L), vel = tC.subVectors(tip, this.prevTip); if (!this.started) { vel.set(0, 0, 0); this.started = true; } this.prevTip.copy(tip);
     // the flat faces the camera; the cutting edge leads the motion and otherwise rests towards the foe
-    const e = tD.crossVectors(d, Z); if (e.lengthSq() < 1e-4) e.set(0, -1, 0); e.normalize(); let want = e.x * facing * .7 - e.y * .5; const sp = vel.length() / Math.max(dt, 1e-3); if (sp > 3) want = e.dot(vel); const goal = want >= 0 ? 0 : Math.PI; this.roll += (goal - this.roll) * Math.min(1, dt * 16);
+    const e = tD.crossVectors(d, Z); if (e.lengthSq() < 1e-4) e.set(0, -1, 0); e.normalize(); let want = e.x * facing * .7 - e.y * .5; const sp = vel.length() / Math.max(dt, 1e-3); this.speed = sp; if (sp > 3) want = e.dot(vel); const goal = want >= 0 ? 0 : Math.PI; this.roll += (goal - this.roll) * Math.min(1, dt * 16);
     e.applyAxisAngle(d, this.roll); const zz = tE.crossVectors(d, tF.copy(e).negate()); mA.makeBasis(d, tF, zz); this.group.quaternion.setFromRotationMatrix(mA); this.group.position.copy(grip); this.group.scale.setScalar(scale);
     // halo quad turns about the blade towards the camera
     tG.copy(camera.position).sub(grip); tG.addScaledVector(d, -tG.dot(d)).normalize(); const y = tH.crossVectors(tG, d); mA.makeBasis(d, y, tG); this.halo.quaternion.setFromRotationMatrix(mA).premultiply(qA.copy(this.group.quaternion).invert());
-    this.base.copy(grip).addScaledVector(d, L * .10); this.tip.copy(tip); this.light.position.copy(grip).addScaledVector(d, L * .5); this.light.position.z += .22; this.light.intensity = 2.6 * this.on * this.power;
+    this.base.copy(grip).addScaledVector(d, L * .10); this.tip.copy(tip); this.light.position.copy(grip).addScaledVector(d, L * .5); this.light.position.z += .45; this.light.intensity = 1.0 * this.on * this.power;
     this.record(now);
   }
   private record(now: number): void {

@@ -19,8 +19,8 @@ export const OFFSET = Object.fromEntries(CHANNELS.map((c, i) => [c[0], CHANNELS.
 export type Key = [number, Partial<Pose>];
 export interface Clip { keys: Key[]; loop?: boolean }
 
-const K_IDLE: Pose = { p: [0, .885, .02], pr: [34, 4, 0], c: [30, 9, 2], h: [4, 2], lf: [.36, -.10, 0, 8, 0], rf: [-.36, .13, 0, 58, 10], g: [.30, -.30, .05], b: [4, 56], two: [1], o: [.25, -.30, -.12], od: [0, 60] };
-const T_IDLE: Pose = { p: [-.05, .85, .02], pr: [36, 2, 0], c: [32, 10, 0], h: [6, 0], lf: [.30, -.12, 0, 5, 0], rf: [-.32, .16, 0, 60, 6], g: [.10, .02, .40], b: [-14, 62], two: [0], o: [.44, -.14, -.16], od: [10, 72] };
+const K_IDLE: Pose = { p: [0, .815, .02], pr: [34, 4, 0], c: [30, 9, 2], h: [4, 2], lf: [.44, -.10, 0, 8, 0], rf: [-.46, .13, 0, 58, 8], g: [.32, -.24, .05], b: [4, 56], two: [1], o: [.25, -.30, -.12], od: [0, 60] };
+const T_IDLE: Pose = { p: [-.05, .83, .02], pr: [40, 6, 0], c: [44, 16, 0], h: [6, 0], lf: [.32, -.12, 0, 5, 0], rf: [-.34, .16, 0, 60, 6], g: [.44, -.06, .24], b: [-4, 62], two: [0], o: [.34, -.16, -.16], od: [16, 78] };
 export const BASE: Record<FighterId, Pose> = { kael: K_IDLE, taro: T_IDLE };
 
 const STEP_IN = { lf: [.62, -.08, 0, 4, 0], rf: [-.34, .12, 0, 50, 34] };
@@ -100,15 +100,15 @@ export const STATE_CLIPS: Record<FighterId, Record<StateClip, Clip>> = { kael: s
 function flatten(id: FighterId, k: Partial<Pose>): Float32Array {
   const out = new Float32Array(POSE_SIZE), b = BASE[id]; for (const [c, n] of CHANNELS) { const v = k[c] ?? b[c]; for (let i = 0; i < n; i++) out[OFFSET[c] + i] = v[i]!; } return out;
 }
-const cache = new WeakMap<Clip, { t: number[]; v: Float32Array[]; m: Float32Array[] }>();
+const cache: Record<FighterId, Map<Clip, { t: number[]; v: Float32Array[]; m: Float32Array[] }>> = { kael: new Map(), taro: new Map() };
 
 /** Samples a clip at t with monotone cubic curves, so joints never overshoot their keys. */
 export function sample(id: FighterId, clip: Clip, t: number, out: Float32Array): Float32Array {
-  let c = cache.get(clip);
+  let c = cache[id].get(clip);
   if (!c) {
     const T = clip.keys.map(k => k[0]), V = clip.keys.map(k => flatten(id, k[1])), n = T.length, M = V.map(() => new Float32Array(POSE_SIZE));
     for (let j = 1; j < n - 1; j++) for (let i = 0; i < POSE_SIZE; i++) { const h0 = T[j]! - T[j - 1]!, h1 = T[j + 1]! - T[j]!, a = (V[j]![i]! - V[j - 1]![i]!) / h0, b = (V[j + 1]![i]! - V[j]![i]!) / h1; M[j]![i] = a * b <= 0 ? 0 : (3 * (h0 + h1)) / ((2 * h1 + h0) / a + (h1 + 2 * h0) / b); }
-    c = { t: T, v: V, m: M }; cache.set(clip, c);
+    c = { t: T, v: V, m: M }; cache[id].set(clip, c);
   }
   const n = c.t.length; if (n === 1 || t <= c.t[0]!) { out.set(c.v[0]!); return out; } if (t >= c.t[n - 1]!) { out.set(c.v[n - 1]!); return out; }
   let j = 0; while (t > c.t[j + 1]!) j++; const h = c.t[j + 1]! - c.t[j]!, s = (t - c.t[j]!) / h, s2 = s * s, s3 = s2 * s, a = 2 * s3 - 3 * s2 + 1, b = s3 - 2 * s2 + s, d = -2 * s3 + 3 * s2, e = s3 - s2, v0 = c.v[j]!, v1 = c.v[j + 1]!, m0 = c.m[j]!, m1 = c.m[j + 1]!;

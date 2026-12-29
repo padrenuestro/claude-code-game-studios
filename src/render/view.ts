@@ -41,7 +41,7 @@ export class View {
   }
   private lights(): void {
     const s = this.scene, dir = (c: number, i: number, x: number, y: number, z: number): void => { const l = new THREE.DirectionalLight(c, i); l.position.set(x, y, z); s.add(l); };
-    s.add(new THREE.HemisphereLight(0x9a92ff, 0x4a2c3c, 1.15)); dir(0xfff0e4, 2.5, -2.2, 4.2, 5.5); dir(0x8fa4ff, .8, 4, 2, 4); dir(0xffc9b0, 2.6, .4, 3.2, -6);
+    s.add(new THREE.HemisphereLight(0x7f86e8, 0x3a2030, .85)); dir(0xfff0e4, 2.0, -2.2, 4.2, 5.5); dir(0x8fa4ff, .8, 4, 2, 4); dir(0xffc9b0, 2.6, .4, 3.2, -6);
     for (const x of [-1.9, 1.9]) { const p = new THREE.PointLight(0xff9440, 4.2, 5, 1.6); p.position.set(x, 1.3, -1.9); s.add(p); }
     const env = new THREE.Scene(), box = (c: number, i: number, w: number, h: number, x: number, y: number, z: number): void => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m); };
     env.background = new THREE.Color(0x2a2150); box(0xffe2b8, 9, 4, 4, 0, 4, -8); box(0xffa050, 6, 1, 2, -7, .5, -3); box(0xffa050, 6, 1, 2, 7, .5, -3); box(0xb9b4ff, 2.2, 8, 4, 0, 7, 6); box(0x15101f, 1, 20, 20, 0, -5, 0); const g = new THREE.PMREMGenerator(this.renderer); s.environment = g.fromScene(env, .04).texture; s.environmentIntensity = .75; g.dispose();
@@ -57,11 +57,14 @@ export class View {
   }
 
   setMode(m: CameraMode): void { this.mode = m; this.modeT = 0; }
-  resize(): void { const T = TIERS[this.quality], w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight, dpr = Math.min(devicePixelRatio || 1, 3) * T.scale, k = Math.min(dpr, MAX_WIDTH[this.quality] / w); this.renderer.setPixelRatio(1); this.renderer.setSize(Math.round(w * k), Math.round(h * k), false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.post?.resize(Math.round(w * k), Math.round(h * k)); }
+  /** Lowers or raises the drawing resolution while playing; 1 is the tier's own size. */
+  setResolution(f: number): void { if (Math.abs(f - this.factor) < .01) return; this.factor = f; this.resize(); }
+  get resolution(): number { return this.factor; } private factor = 1;
+  resize(): void { const T = TIERS[this.quality], w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight, dpr = Math.min(devicePixelRatio || 1, 3) * T.scale, k = Math.min(dpr, MAX_WIDTH[this.quality] / w) * this.factor; this.renderer.setPixelRatio(1); this.renderer.setSize(Math.round(w * k), Math.round(h * k), false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.post?.resize(Math.round(w * k), Math.round(h * k)); }
 
   /** One simulation frame happened, with these events. */
   tick(m: Match, ev: GameEvent[]): void {
-    const frozen = m.hitstop > 0; for (const f of this.fighters) f.tick(this.stage.gust.value * .5, frozen); if (!frozen) this.hitAmp = 0;
+    const frozen = m.hitstop > 0; for (const f of this.fighters) f.tick(this.stage.gust.value, frozen); if (!frozen) this.hitAmp = 0;
     for (const e of ev) {
       const c = 'who' in e ? this.fx['colors'][e.who] : null;
       switch (e.type) {
@@ -87,19 +90,24 @@ export class View {
   private addShake(a: number): void { this.shake = Math.min(.2, Math.max(this.shake, a) + a * .25) * (this.reducedMotion ? .25 : 1); }
 
   /** Draws one display frame; alpha is the way from the last simulation frame to the next. */
-  render(m: Match, dt: number, alpha: number): void {
+  render(m: Match, dt: number, alpha: number): void { this.advance(m, dt, alpha); this.draw(); }
+  /** Moves everything on screen without drawing. */
+  advance(m: Match, dt: number, alpha: number): void {
     this.time += dt; this.modeT += dt; const now = this.time, frozen = m.hitstop > 0, [a, b] = m.fighters; const u = m.fighters[this.ultWho]!, ulting = u.state === 'attack' && u.move === 'ultimate', charge = ulting && u.frame < u.span(u.data!.startup); this.ult += ((ulting ? 1 : 0) - this.ult) * Math.min(1, dt * (ulting ? 12 : 4)); this.stage.dim.value = 1 - .72 * (charge ? this.ult : this.ult * .55);
     this.moveCamera(m, dt, charge); this.fighters.forEach((f, i) => { const sh = frozen && this.hitWho === i ? Math.sin(now * 95) * this.hitAmp : 0; f.render(dt, now, frozen ? 0 : alpha, i === 0 ? b : a, sh, this.camera, this.round > 1); });
     this.stage.setBladeIntensity(...(this.fighters.map(f => f.blade.on * f.blade.power * 1.15) as [number, number])); this.fighters.forEach((f, i) => { f.contacts.forEach((p, j) => this.stage.setContact(i * 3 + j, p, j < 2 ? .22 : .46, j < 2 ? .78 : .55)); });
     this.stage.update(dt, this.camera); this.fx.update(dt, m.waves, alpha); this.flash *= Math.exp(-dt * 11); this.speed += ((ulting && !charge ? 1 : 0) - this.speed) * Math.min(1, dt * 12); const p = this.post.uni; p.uFlash!.value = this.reducedMotion ? this.flash * .25 : this.flash; p.uTime!.value = now; p.uSpeed!.value = this.speed; p.uDesat!.value = this.ult * .18; p.uVig!.value = .42 + this.ult * .3;
+  }
+  /** Draws the frame that advance prepared. */
+  draw(): void {
     this.scene.updateMatrixWorld(); this.stage.renderReflection(this.renderer, this.scene, this.camera, []); this.post.render(this.scene, this.camera);
   }
 
   private moveCamera(m: Match, dt: number, charge: boolean): void {
     const [a, b] = m.fighters, mid = (a.x + b.x) / 2, gap = Math.abs(a.x - b.x), hi = Math.max(a.y, b.y), asp = this.camera.aspect, eye = tA, look = tB; let ease = 5.5;
     const half = Math.tan(15 * Math.PI / 180); const need = (gap / 2 + 1.05) / (half * asp), dist = Math.max(5.55, Math.min(8.4, need)); const lim = 2.4;
-    const cx = Math.max(-lim, Math.min(lim, mid)); eye.set(cx, 1.42 + hi * .30 + (dist - 5.5) * .05, dist); look.set(cx, 1.30 + hi * .36 + (dist - 5.5) * .07, 0);
-    if (this.mode === 'menu') { const t = this.time * .11; eye.set(Math.sin(t) * .8, 1.25 + Math.sin(t * .7) * .1, 6.3); look.set(Math.sin(t) * .2, 1.50, 0); ease = 2; }
+    const cx = Math.max(-lim, Math.min(lim, mid)); eye.set(cx, 1.80 + hi * .30 + (dist - 5.5) * .05, dist); look.set(cx, 1.23 + hi * .36 + (dist - 5.5) * .07, 0);
+    if (this.mode === 'menu') { const t = this.time * .11; eye.set(-1.15 + Math.sin(t) * .5, 1.35 + Math.sin(t * .7) * .1, 6.6); look.set(-1.3 + Math.sin(t) * .15, 1.55, 0); ease = 2; }
     else if (this.mode === 'intro') { if (this.round === 1) { const t = this.modeT, k = t < 1.15 ? 0 : t < 2.05 ? 1 : 2; if (k < 2) { const f = m.fighters[k === 0 ? 0 : 1], s = f.facing, z = t - (k ? 1.15 : 0); eye.set(f.x + s * (1.5 - z * .25), 1.28 + z * .10, 2.55 - z * .12); look.set(f.x - s * .10, 1.30, 0); if (this.modeT < .05 || (k === 1 && z < dt * 1.5)) ease = 999; else ease = 9; } else ease = 5; } }
     else if (this.mode === 'victory') { const w = m.fighters[this.victor]!, s = w.facing, t = Math.min(1, this.modeT / 2.6); eye.set(w.x + s * (1.05 - .35 * t), 1.18 + t * .12, 3.35 - t * .35); look.set(w.x + s * .18, 1.22 + (w.id === 'taro' ? .02 : .04), 0); ease = 3.2; }
     if (charge) { const u = m.fighters[this.ultWho]!; eye.set(u.x + u.facing * 1.0, 1.15, 3.5); look.set(u.x + u.facing * .35, 1.42, 0); ease = 11; }

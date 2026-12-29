@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "tr": {
+    "title": "Ay Öfkesi", "tagline": "Ay doldu. Teras iki kişilik.", "loading": "Teras hazırlanıyor", "load_failed": "Oyun yüklenemedi. Bağlantını kontrol edip yeniden dene.", "retry": "Yeniden dene", "no_webgl": "Bu tarayıcı 3B grafikleri açamadı. Tarayıcını güncelle ya da başka bir tarayıcı dene.",
+    "play": "Dövüş", "training": "Alıştırma", "moves": "Hareketler", "settings": "Ayarlar", "back": "Geri", "close": "Kapat",
+    "choose": "Dövüşçünü seç", "start": "Terasa çık", "difficulty": "Rakibin ustalığı", "easy": "Çırak", "normal": "Usta", "hard": "Efsane",
+    "kael": "Kael", "taro": "Taro", "kael_role": "Hızlı, iki elli, uzun menzil", "taro_role": "Ağır, dayanıklı, sert avuç", "kael_line": "Manastırın son nöbetçisi. Kılıcı Hilal'i yalnızca dolunayda çeker.", "taro_line": "Üç yüz yaşında bir keşiş. Kabuğundaki her halka kazandığı bir sabır.",
+    "speed": "Hız", "power": "Güç", "endurance": "Dayanıklılık",
+    "pause": "Duraklatıldı", "resume": "Devam et", "restart": "Maçı yeniden başlat", "quit": "Ana menüye dön",
+    "round": "{n}. raunt", "final_round": "Son raunt", "fight": "Dövüş!", "ko": "Nakavt", "time_up": "Süre doldu", "draw": "Berabere", "perfect": "Kusursuz", "round_won": "Raunt senin", "round_lost": "Raunt rakibin",
+    "victory": "Zafer", "defeat": "Yenilgi", "rematch": "Yeniden dövüş", "change_fighter": "Dövüşçü değiştir",
+    "victory_kael": "Ay seni gördü.", "victory_taro": "Acele eden, gölgesine takılır.", "defeat_line": "Kalk. Ay daha batmadı.",
+    "stat_hits": "İsabet", "stat_combo": "En uzun kombo", "stat_parry": "Savuşturma", "stat_damage": "Verilen hasar",
+    "combo": "vuruş", "counter": "Karşı vuruş", "parry": "Savuşturma!", "guard_break": "Savunma kırıldı", "no_energy": "Enerji yetmiyor", "ultimate_ready": "Ay Öfkesi hazır",
+    "sound": "Ses efektleri", "music": "Müzik", "vibration": "Titreşim", "shake": "Kamera sarsıntısı ve parlamalar", "quality": "Görüntü kalitesi", "low": "Düşük", "medium": "Orta", "high": "Yüksek", "language": "Dil", "on": "Açık", "off": "Kapalı", "quality_note": "Kalite değişikliği oyunu yeniden yükler.",
+    "attack": "Saldır", "palm": "Avuç", "block": "Savun", "dash": "Atıl", "wave": "Ay dalgası", "ultimate": "Ay Öfkesi", "stick": "Hareket",
+    "train_done": "Hepsi tamam. İstediğin kadar çalış.", "train_skip": "Geç",
+    "train_move": "Çubukla ileri ve geri yürü", "train_string": "Kılıca art arda üç kez dokun", "train_heavy": "Kılıcı basılı tut: ağır darbe", "train_low": "Çubuk aşağıda, kılıca dokun: alçak kesiş", "train_dash": "Çift oka dokun: atıl", "train_block": "Rakip vururken kalkanı basılı tut", "train_parry": "Darbe değmeden hemen önce kalkana dokun", "train_palm": "Avuca dokun: savunmayı kırar", "train_wave": "Çubuk aşağıda, avuca dokun: ay dalgası", "train_ultimate": "Dört enerji doluyken avuca dokun",
+    "move_string": "Üçlü kesiş", "move_string_how": "Kılıç, kılıç, kılıç", "move_heavy": "Ağır darbe", "move_heavy_how": "Kılıcı basılı tut", "move_low": "Alçak kesiş, yere düşürür", "move_low_how": "Aşağı + kılıç", "move_lunge": "Hamle", "move_lunge_how": "Atıl, sonra kılıç", "move_air": "Hava darbesi", "move_air_how": "Yukarı, sonra kılıç", "move_palm": "Avuç, savunmayı kırar", "move_palm_how": "El", "move_wave": "Ay dalgası, 1 enerji", "move_wave_how": "Aşağı + el", "move_ultimate": "Ay Öfkesi, 4 enerji", "move_ultimate_how": "Enerji doluyken el", "move_block": "Savunma", "move_block_how": "Kalkanı basılı tut", "move_parry": "Savuşturma, rakibi açar", "move_parry_how": "Darbe değerken kalkana dokun", "move_backdash": "Geri kaçış, kısa süre dokunulmaz", "move_backdash_how": "Geri + atıl",
+    "keys": "Klavye: yön tuşları, J kılıç, K el, L kalkan, Boşluk atıl"
+  },
+  "en": {
+    "title": "Ay Öfkesi", "tagline": "The moon is full. The terrace holds two.", "loading": "Preparing the terrace", "load_failed": "The game could not load. Check your connection and try again.", "retry": "Try again", "no_webgl": "This browser could not open 3D graphics. Update it or try another one.",
+    "play": "Fight", "training": "Practice", "moves": "Moves", "settings": "Settings", "back": "Back", "close": "Close",
+    "choose": "Choose your fighter", "start": "Step onto the terrace", "difficulty": "Opponent's mastery", "easy": "Novice", "normal": "Master", "hard": "Legend",
+    "kael": "Kael", "taro": "Taro", "kael_role": "Fast, two-handed, long reach", "taro_role": "Heavy, tough, hard palm", "kael_line": "Last watchman of the monastery. He draws Hilal, his blade, only under a full moon.", "taro_line": "A monk three hundred years old. Every ring on his shell is patience earned.",
+    "speed": "Speed", "power": "Power", "endurance": "Endurance",
+    "pause": "Paused", "resume": "Resume", "restart": "Restart match", "quit": "Main menu",
+    "round": "Round {n}", "final_round": "Final round", "fight": "Fight!", "ko": "Knockout", "time_up": "Time up", "draw": "Draw", "perfect": "Perfect", "round_won": "Round yours", "round_lost": "Round lost",
+    "victory": "Victory", "defeat": "Defeat", "rematch": "Fight again", "change_fighter": "Change fighter",
+    "victory_kael": "The moon saw you.", "victory_taro": "Who hurries trips on his shadow.", "defeat_line": "Get up. The moon has not set.",
+    "stat_hits": "Hits", "stat_combo": "Longest combo", "stat_parry": "Parries", "stat_damage": "Damage dealt",
+    "combo": "hits", "counter": "Counter hit", "parry": "Parry!", "guard_break": "Guard broken", "no_energy": "Not enough energy", "ultimate_ready": "Ay Öfkesi ready",
+    "sound": "Sound effects", "music": "Music", "vibration": "Vibration", "shake": "Camera shake and flashes", "quality": "Picture quality", "low": "Low", "medium": "Medium", "high": "High", "language": "Language", "on": "On", "off": "Off", "quality_note": "Changing the quality reloads the game.",
+    "attack": "Attack", "palm": "Palm", "block": "Guard", "dash": "Dash", "wave": "Moon wave", "ultimate": "Ay Öfkesi", "stick": "Move",
+    "train_done": "All done. Practise as long as you like.", "train_skip": "Skip",
+    "train_move": "Walk forward and back with the stick", "train_string": "Tap the sword three times in a row", "train_heavy": "Hold the sword: heavy strike", "train_low": "Stick down, tap the sword: low sweep", "train_dash": "Tap the double arrow: dash", "train_block": "Hold the shield while the opponent strikes", "train_parry": "Tap the shield just before the blow lands", "train_palm": "Tap the hand: breaks a guard", "train_wave": "Stick down, tap the hand: moon wave", "train_ultimate": "With four energy, tap the hand",
+    "move_string": "Three-cut string", "move_string_how": "Sword, sword, sword", "move_heavy": "Heavy strike", "move_heavy_how": "Hold the sword", "move_low": "Low sweep, knocks down", "move_low_how": "Down + sword", "move_lunge": "Lunge", "move_lunge_how": "Dash, then sword", "move_air": "Air strike", "move_air_how": "Up, then sword", "move_palm": "Palm, breaks a guard", "move_palm_how": "Hand", "move_wave": "Moon wave, 1 energy", "move_wave_how": "Down + hand", "move_ultimate": "Ay Öfkesi, 4 energy", "move_ultimate_how": "Hand at full energy", "move_block": "Guard", "move_block_how": "Hold the shield", "move_parry": "Parry, opens the opponent", "move_parry_how": "Tap the shield as the blow lands", "move_backdash": "Back dash, briefly untouchable", "move_backdash_how": "Back + dash",
+    "keys": "Keyboard: arrow keys, J sword, K hand, L shield, Space dash"
+  }
+}

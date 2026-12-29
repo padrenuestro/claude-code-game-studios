@@ -16,6 +16,8 @@
     "smoke": "npm run build:single && playwright test --grep @boot"
   },
   "dependencies": {
+    "@fontsource/barlow-condensed": "^6.0.1",
+    "@fontsource/protest-revolution": "^6.0.1",
     "three": "0.186.1"
   },
   "devDependencies": {

@@ -55,7 +55,7 @@ export class FighterView {
   /** One simulation frame passed: advance cloth and phases. */
   tick(wind: number, frozen: boolean): void {
     if (!frozen) { const v = Math.abs(this.sim.x - this.prevX); if (this.sim.state === 'walk') this.walkPhase += v / .95; } this.prevX = this.sim.x; this.prevY = this.sim.y;
-    if (!frozen || this.time % .05 < .02) this.rig.stepCloth(this.world, -this.sim.facing * .35 + wind);
+    if (!frozen || this.time % .05 < .02) this.rig.stepCloth(this.world, -this.sim.facing * .040 + wind * .012);
   }
 
   /** Draws the state between two simulation frames. */
